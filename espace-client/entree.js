@@ -195,7 +195,7 @@ function materials(logo){
  return {wall,front,glass,desk,tree,grain};
 }
 
-function draw(canvas,assets,progress,width,height){
+function draw(canvas,assets,progress,width,height,doorOpening){
  const c=canvas.getContext('2d',{alpha:false});
  const {wall,front,glass,desk,tree,grain}=assets;
  const {width:w,height:h}=canvas;
@@ -299,7 +299,7 @@ function draw(canvas,assets,progress,width,height){
  glow(0,.044,7.99,2.49,.082,'#ffc07369');
  if(camera<0){
   floor(near,0,width,false);
-  const open=smooth(.294,.575,k);
+  const open=doorOpening??smooth(.294,.575,k);
   const s=scale(0);
   // Deux vantaux fixes et deux mobiles qui coulissent derrière les montants.
   if(camera<-.14){
@@ -351,7 +351,7 @@ async function welcome(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const motion=new URL(location.href).searchParams.get('motion')!=='0';
  const logo=document.querySelector('header img');
- let frame,timer,assets,started,finished=true;
+ let frame,timer,assets,started,finished=true,stationary=false;
  function finish(){
   if(finished)return;
   finished=true;cancelAnimationFrame(frame);clearTimeout(timer);
@@ -369,24 +369,30 @@ async function welcome(){
  function play(time){
   if(finished)return;
   if(!started)started=time;
-  const progress=clamp((time-started)/3650);
+  const progress=clamp((time-started)/(stationary?1750:3650));
   const unfold=smooth(.74,1,progress);
   try{
    const panel=cover.getBoundingClientRect(),screen=modal.getBoundingClientRect();
    if(Math.abs(movie.width/movie.height-screen.width/screen.height)>.01)fit(movie,screen,1400000);
    const w=mix(1,panel.width/screen.width,unfold),h=mix(1,Math.min(1,panel.height/screen.height),unfold);
-   if(unfold>0)skip.style.opacity=clamp(1-unfold*4);
-   modal.style.clipPath='inset(0 '+100*(1-w)+'% '+100*(1-h)+'% 0)';
-   draw(movie,assets,progress,movie.width*w,movie.height*h);
+   if(stationary){
+    // Mouvement réduit : plan fixe des portes et fondu, sans travelling ni zoom.
+    draw(movie,assets,0,movie.width,movie.height,smooth(.15,.77,progress));
+    modal.style.opacity=1-smooth(.70,1,progress);
+   }else{
+    if(unfold>0)skip.style.opacity=clamp(1-unfold*4);
+    modal.style.clipPath='inset(0 '+100*(1-w)+'% '+100*(1-h)+'% 0)';
+    draw(movie,assets,progress,movie.width*w,movie.height*h);
+   }
    if(progress===1)finish();
    else frame=requestAnimationFrame(play);
   }catch{finish()}
  }
  skip.onclick=finish;
  modal.addEventListener('cancel',finish);
- function begin(){
-  finished=false;started=null;
-  skip.style.opacity=1;modal.style.clipPath='none';
+ function begin(fixed=false){
+  stationary=fixed;finished=false;started=null;
+  skip.style.opacity=1;modal.style.clipPath='none';modal.style.opacity=1;
   window.addEventListener('pagehide',finish);
   reduced.addEventListener('change',finish);
   modal.showModal();
@@ -399,7 +405,7 @@ async function welcome(){
   frame=requestAnimationFrame(play);
  }
  try{
-  if(motion&&!reduced.matches&&modal.showModal&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')begin();
+  if(motion&&modal.showModal&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')begin(reduced.matches);
   await logo.decode();
   assets=materials(logo);
   refresh();
