@@ -1,10 +1,10 @@
-import {url, key} from './config.js';
+import {url, key} from './config.js?v=studio2';
 const $=id=>document.getElementById(id);
 const stages=['Projet confirmé','Tournage','Montage','Validation','Livraison'];
 const kinds={original:'Film original',preview:'Aperçu',document:'Document'};
 const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&key.startsWith('sb_publishable_');
 const home='https://usinerproduction.fr/espace-client/';
-let session,email,state,current,timer,generation=0;
+let session,state,current,timer,expiry,generation=0;
 $('waiting').hidden=ready;
 $('access').hidden=!ready;
 
@@ -15,13 +15,13 @@ function notify(message){
  timer=setTimeout(()=>$('status').hidden=true,8500);
 }
 function clear(){
- generation++;session=null;state=null;current=null;email=null;
+ generation++;session=null;state=null;current=null;clearTimeout(expiry);
  $('project').replaceChildren();$('projects').replaceChildren();
- $('desk').hidden=$('quit').hidden=$('verify').hidden=true;
+ $('desk').hidden=$('quit').hidden=true;
  $('gate').hidden=$('signin').hidden=false;
- $('signin').reset();$('verify').reset();$('create').reset();
+ $('signin').reset();$('password').type='password';$('signin').querySelector('.reveal-pw').textContent='Afficher';$('create').reset();
  $('login-title').textContent='Connexion';
- $('login-help').textContent='Utilisez l’adresse e-mail communiquée au studio.';
+
  notify('');
 }
 $('quit').onclick=()=>{
@@ -44,11 +44,10 @@ async function request(path,data,privateRequest=true){
  if(generation!==gen)throw Error('Session fermée.');
  if(!response.ok){
   if(response.status===429)throw Error('Trop de tentatives. Patientez avant de réessayer.');
-  if(!privateRequest){
-   if(path.endsWith('/otp')&&['signup_disabled','user_not_found','otp_disabled'].includes(body?.code))return {};
-   if(path.endsWith('/verify'))throw Error('Code invalide ou expiré. Demandez un nouveau code.');
-   throw Error('Envoi du code impossible. Réessayez ou contactez le studio.');
-  }
+  if(!privateRequest)throw Error('Adresse ou mot de passe incorrect. Vérifiez vos identifiants.');
+  const messages={already_exists:'Compte existant. Sélectionnez « Rattacher un compte existant ».',invalid_password:'Choisissez un nouveau mot de passe de 12 caractères minimum et 72 octets maximum.',creation_failed:'Création impossible. Vérifiez l’adresse et le mot de passe ou rattachez le compte existant.',missing_client:'Ce compte client est introuvable. Vérifiez l’adresse.'};
+  if(Object.hasOwn(messages,body?.message))throw Error(messages[body.message]);
+  if(response.status===403)throw Error('Accès non autorisé. Contactez le studio.');
   if(response.status===401){clear();throw Error('Session expirée. Reconnectez-vous.')}
   if(body?.message==='invalid_expiry')throw Error('Vérifiez la date de fin du transfert.');
   throw Error('Opération impossible. Vérifiez les informations et votre accès.');
@@ -63,22 +62,23 @@ function run(control,fn){
 }
 function submit(form,fn){
  form.onsubmit=e=>{
-  e.preventDefault();const button=form.querySelector('button');
+  e.preventDefault();const button=form.querySelector('button:not([type=button])');
   run(button,()=>fn(Object.fromEntries(new FormData(form))));
  };
 }
-submit($('signin'),async()=>{
- email=$('email').value.trim().toLowerCase();
- await request('/auth/v1/otp',{email,create_user:false},false);
- $('login-title').textContent='Vérifiez vos e-mails';
- $('login-help').textContent='Si '+email+' a été invité, un code arrivera dans sa boîte de réception.';
- $('signin').hidden=true;$('verify').hidden=false;$('code').focus();
+document.addEventListener('click',e=>{
+ if(!e.target.matches('.reveal-pw'))return;
+ const field=e.target.previousElementSibling;
+ field.type=field.type==='password'?'text':'password';
+ e.target.textContent=field.type==='password'?'Afficher':'Masquer';
 });
-$('back').onclick=()=>{clear();$('email').focus()};
-submit($('verify'),async()=>{
- const auth=await request('/auth/v1/verify',{email,token:$('code').value.trim(),type:'email'},false);
+submit($('signin'),async()=>{
+ const email=$('email').value.trim().toLowerCase();
+ const auth=await request('/auth/v1/token?grant_type=password',{email,password:$('password').value},false);
  if(!auth?.access_token)throw Error('Connexion impossible.');
- session=auth.access_token;$('verify').reset();
+ session=auth.access_token;
+ $('signin').reset();$('password').type='password';$('signin').querySelector('.reveal-pw').textContent='Afficher';
+ expiry=setTimeout(()=>{clear();notify('Votre session a expiré. Reconnectez-vous.')},(auth.expires_in||3600)*1000);
  try{show(await rpc())}catch(e){clear();throw e}
 });
 function node(parent,tag,value,cls){
@@ -158,12 +158,22 @@ function section(root,title,html,opened=false){
 }
 function studio(root,p){
  const save=async(action,data)=>show(await rpc(action,{...data,project:p.id}));
+ const field='<label>Mot de passe du client<span class="secret"><input name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password" placeholder="12 caractères minimum"><button type="button" class="link reveal-pw">Afficher</button></span></label>';
  const announce=section(root,'Clients autorisés',`
+  <label>Accès<select name="mode"><option value="create">Créer un compte client</option><option value="link">Rattacher un compte existant</option></select></label>
   <label>Adresse du client<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
-  <button class="outline">Autoriser ce client</button>
-  <p class="hint">L’accès est lié au projet. Copiez l’invitation et transmettez-la au client. Le code sera envoyé quand il se connectera.</p>`,!p.members.length);
+  ${field}
+  <p class="hint">Communiquez le mot de passe séparément. Il ne sera plus visible après la création.</p>
+  <button class="outline" type="submit">Autoriser ce client</button>`,!p.members.length);
+ announce.elements.mode.onchange=()=>{
+  const existing=announce.elements.mode.value==='link';
+  const pw=announce.elements.password;
+  pw.value='';pw.disabled=existing;pw.closest('label').hidden=existing;
+  announce.querySelector('.hint').hidden=existing;
+ };
  submit(announce,async data=>{
-  show(await request('/functions/v1/ajouter-client',{project:p.id,email:data.email.toLowerCase().trim()}));
+  const result=await request('/functions/v1/ajouter-client',{...data,project:p.id,email:data.email.toLowerCase().trim()});
+  announce.reset();show(result);
   $('members').open=true;notify('Accès accordé. Vous pouvez copier l’invitation.');
  });
  announce.parentNode.id='members';
@@ -171,8 +181,14 @@ function studio(root,p){
   const row=node(announce.parentNode,'div',null,'row');
   node(row,'span',m.email);
   button(row,'Copier l’invitation',async()=>{
-   const invite='Bonjour,\n\nVotre espace Usiner Production est prêt. Ouvrez '+home+' et saisissez cette adresse e-mail : '+m.email+'. Vous recevrez un code de connexion.\n\nÀ bientôt,\nUsiner Production';
+   const invite='Bonjour,\n\nVotre espace Usiner Production est prêt. Ouvrez '+home+' et saisissez cette adresse e-mail : '+m.email+'. Utilisez le mot de passe que je vous communique séparément.\n\nÀ bientôt,\nUsiner Production';
    try{await navigator.clipboard.writeText(invite);notify('Invitation copiée.')}catch{prompt('Copiez cette invitation',invite)}
+  });
+  const change=section(row,'Changer le mot de passe',field+'<p class="hint">Ce changement concerne tous les projets de ce client et invalide ses sessions précédentes.</p><button type="submit" class="outline">Remplacer le mot de passe</button>');
+  submit(change,async data=>{
+   if(!confirm('Remplacer le mot de passe de '+m.email+' pour tous ses projets ?'))return;
+   await request('/functions/v1/ajouter-client',{mode:'reset',person:m.person,email:m.email,project:p.id,password:data.password});
+   render();$('members').open=true;notify('Mot de passe remplacé.');
   });
   button(row,'Retirer l’accès',async()=>{
    if(confirm('Retirer cet accès au projet ? Les liens déjà copiés restent valables sur SwissTransfer.'))await save('revoke',{person:m.person});

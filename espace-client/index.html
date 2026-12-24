@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://bpqtjpitzilduwddjyjo.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#0b0b0e">
 <title>Espace client · Usiner Production</title>
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=studio2">
+<script type="module" src="app.js?v=studio2"></script>
 </head>
 <body>
 <header><a href="../" aria-label="Retour au portfolio"><img src="logo.png" width="146" height="83" alt="Usiner Production"></a>
@@ -24,21 +24,19 @@
 <div class="panel">
 <section id="waiting" hidden>
 <small>Livraison de films</small><h2>Accès sur invitation</h2>
-<p>La connexion par code est en préparation. Si le studio vous a déjà envoyé un lien SwissTransfer, ouvrez-le depuis votre e-mail.</p>
+<p>La connexion est momentanément indisponible. Si le studio vous a déjà envoyé un lien SwissTransfer, ouvrez-le depuis votre e-mail.</p>
 <a class="primary" href="mailto:usinerproduction@gmail.com?subject=Acc%C3%A8s%20%C3%A0%20mon%20film">Contacter le studio ↗</a>
 </section>
 <section id="access" hidden>
 <small>Accès sur invitation</small>
 <h2 id="login-title">Connexion</h2>
-<p id="login-help">Utilisez l’adresse e-mail communiquée au studio.</p>
+<p id="login-help">Saisissez les identifiants transmis par le studio.</p>
 <form id="signin">
-<label for="email">Adresse e-mail</label><input id="email" placeholder="vous@exemple.fr" type="email" required maxlength="254" autocomplete="email">
-<button class="primary">Recevoir mon code →</button>
-</form>
-<form id="verify" hidden>
-<label for="code">Code de connexion</label><input id="code" inputmode="numeric" pattern="[0-9]{6,10}" required autocomplete="one-time-code" maxlength="10" placeholder="••••••">
-<button class="primary">Accéder à mes projets →</button>
-<button class="link" type="button" id="back">Modifier l’adresse ou renvoyer un code</button>
+<label for="email">Adresse e-mail</label><input id="email" placeholder="vous@exemple.fr" type="email" required maxlength="254" autocomplete="username">
+<label for="password">Mot de passe</label>
+<div class="secret"><input type="password" id="password" autocomplete="current-password" required placeholder="Votre mot de passe"><button type="button" class="link reveal-pw">Afficher</button></div>
+<button type="submit" class="primary">Ouvrir mon espace →</button>
+<a class="help" href="mailto:usinerproduction@gmail.com?subject=Acc%C3%A8s%20%C3%A0%20mon%20espace">Mot de passe oublié ? Contacter le studio</a>
 </form>
 </section>
 <noscript>Activez JavaScript pour ouvrir votre espace client.</noscript>
