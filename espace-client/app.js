@@ -1,4 +1,4 @@
-import {url, key} from './config.js?v=studio2';
+import {url, key} from './config.js?v=atrium1';
 const $=id=>document.getElementById(id);
 const stages=['Projet confirmé','Tournage','Montage','Validation','Livraison'];
 const kinds={original:'Film original',preview:'Aperçu',document:'Document'};
@@ -20,7 +20,7 @@ function clear(){
  $('desk').hidden=$('quit').hidden=true;
  $('gate').hidden=$('signin').hidden=false;
  $('signin').reset();$('password').type='password';$('signin').querySelector('.reveal-pw').textContent='Afficher';$('create').reset();
- $('login-title').textContent='Connexion';
+ $('login-title').textContent='Espace client';
 
  notify('');
 }
