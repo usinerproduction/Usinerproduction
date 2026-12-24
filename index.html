@@ -1799,13 +1799,14 @@ html.cinema-on:is(.printing,.us-running){scroll-behavior:auto}
 @media(max-width:800px){#us-game[data-mode=orbit] #us-message{top:auto;bottom:18%}}
 </style>
 <script>(()=>{
- const query=new URLSearchParams(location.search).get('motion');
- const preference=matchMedia('(prefers-reduced-motion: reduce)');
- const owner=document.head.hasAttribute('data-owner-preview');
- let choice=null;
- try{choice=localStorage.getItem('usiner-motion')}catch{}
- const selected=query==='0'||query==='1'?query:choice;
- const enabled=()=>selected===null?owner||!preference.matches:selected==='1';
+ const address=new URL(location.href);
+ const animate=address.searchParams.get('motion')!=='0';
+ // Le bouton de réduction ne concerne que la visite en cours.
+ if(address.searchParams.has('motion')){
+   address.searchParams.delete('motion');
+   try{history.replaceState(history.state,'',address.href)}catch{}
+ }
+ const enabled=()=>animate;
  // Laisser le navigateur gérer la molette, le focus et les liens d'ancrage.
  // Amortir seulement le mouvement des éléments illustrés entre deux crans.
  function follow(){
@@ -1824,7 +1825,7 @@ html.cinema-on:is(.printing,.us-running){scroll-behavior:auto}
    const u=new URL(location.href);
    u.searchParams.set('motion',on?'1':'0');u.hash=on?'intro':'hero';
    a.href=u.href;
-   a.onclick=()=>{try{localStorage.setItem('usiner-motion',on?'1':'0')}catch{}}
+
  };
  document.documentElement.classList.toggle('cinema-on',enabled());
  // Mesurer la cadence de présentation, y compris le temps de rendu GPU.
@@ -2020,9 +2021,9 @@ function frameBudget(){
   new MutationObserver(label).observe(root,{attributes:true,attributeFilter:['lang']});
   replay.hidden=false;replay.addEventListener('click',start);label();
   document.fonts?.ready.then(layout);
-  const demo=location.hash==='#intro'||(location.protocol==='file:'&&!location.hash&&window.usinerMotion.enabled());
-  const arrival=!location.hash&&window.usinerMotion.enabled()&&scrollY<2&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward';
-  if(demo||arrival)start();
+  const launch=()=>{if(window.usinerMotion.enabled())start()};
+  launch();
+  window.addEventListener('pageshow',e=>{if(e.persisted)launch()});
 })();
 </script>
 <div id="selection"></div>
