@@ -1905,11 +1905,11 @@ function frameBudget(){
     <p class="hero-tagline" data-i18n="hero-tagline">Clips · Mariages · Événements · Entreprises</p>
     <p class="hero-sub" data-i18n="hero-sub">Vidéaste en Marne et dans les Ardennes. Je réalise votre film, de la première idée au montage final.</p>
     <div class="hero-cta">
-      <a href="#portfolio" class="btn-primary" data-i18n="hero-btn-portfolio">Voir les films</a>
+      <a href="#selection" class="btn-primary" data-i18n="hero-btn-portfolio">Voir les films</a>
       <a href="mailto:usinerproduction@gmail.com" data-email="" class="btn-ghost" data-i18n="hero-btn-contact">Me contacter</a>
     </div>
 
-    <a class="reel-next" href="#portfolio"><svg aria-hidden="true" width="17" height="21" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1v19M2 13l7 7 7-7"/></svg><span data-i18n="next-reel">Défiler</span></a>
+    <a class="reel-next" href="#selection"><svg aria-hidden="true" width="17" height="21" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1v19M2 13l7 7 7-7"/></svg><span data-i18n="next-reel">Défiler</span></a>
 <button class="ci-replay" type="button" hidden>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3.3 10a9 9 0 1 1 1.1 7M3.3 4v6h6"/>
@@ -2026,7 +2026,23 @@ function frameBudget(){
   window.addEventListener('pageshow',e=>{if(e.persisted)launch()});
 })();
 </script>
-<div id="selection"></div>
+  <section id="selection" aria-labelledby="sel-title" hidden>
+   <div class="select-stage">
+     <div class="select-screen">
+       <div id="select-shots" aria-hidden="true"></div>
+       <div class="select-over"></div>
+       <div class="select-head"><h2 id="sel-title"><span data-i18n="chosen">Films choisis</span></h2><button type="button" id="open-index" aria-haspopup="dialog" aria-controls="projection"><svg width="16" height="15" viewBox="0 0 16 15" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M0 2h3m2 0h11M0 7.5h3m2 0h11M0 13h3m2 0h11"/></svg><span data-i18n="index-open">Index</span><span id="select-count"></span></button></div>
+       <div class="select-caption">
+        <p id="select-tag"></p>
+        <h3 id="select-name"></h3>
+        <button type="button" id="select-play" aria-haspopup="dialog"><i><svg aria-hidden="true" width="13" height="14" viewBox="0 0 13 14" fill="currentColor"><path d="M1 0L13 7 1 14Z"/></svg></i><span data-i18n="watch">Voir le film</span></button>
+       </div>
+       <div class="select-bottom"><div id="select-chapters"></div>
+        <div class="select-nav"><button id="sel-prev" type="button" aria-label="Film précédent"><svg aria-hidden="true" width="17" height="21" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1v19M2 13l7 7 7-7"/></svg></button><button id="sel-next" type="button" aria-label="Film suivant"><svg aria-hidden="true" width="17" height="21" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 1v19M2 13l7 7 7-7"/></svg></button></div>
+       </div>
+     </div>
+   </div>
+ </section>
 
   <!-- PORTFOLIO -->
   <section id="portfolio">
@@ -9305,8 +9321,19 @@ function createSpaceScene(){
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const settings=window.usinerMotion,reduced=()=>!settings.enabled();
  const follow=settings.follow();
- const hero=$('hero'),nav=$('navbar'),clamp=n=>Math.min(1,Math.max(0,n));
- let frame=0,dirty=true,endY=0,copyTimer;
+ const track=$('selection'),stage=track.querySelector('.select-stage'),hero=$('hero');
+ const grid=$('select-shots'),title=$('select-name'),caption=$('select-tag'),nav=$('navbar');
+ const prev=$('sel-prev'),next=$('sel-next'),play=$('select-play'),chapters=$('select-chapters');
+ const two=x=>String(x).padStart(2,'0');
+ const clamp=n=>Math.min(1,Math.max(0,n)),ease=n=>n*n*(3-2*n);
+ const names={clips:'Music video',mariages:'Wedding',evenements:'Event',entreprises:'Brand film',voyage:'Travel'};
+ const seen=new Set(),selection=UsinerFilms.list.filter(f=>{
+   if(!f.url||Films.media(f.url)?.type==='Instagram')return false;const source=Films.media(f.url).url;
+   if(seen.has(source))return false;
+   seen.add(source);return true;
+ }).slice(0,3);
+ const total=selection.length,images=[],buttons=[];
+ let current=-1,frame=0,chapterStart=0,rail=0,navHeight=0,stageHeight=0,dirty=true,endY=0,lastScroll=0,copyTimer;
  function links(){
    $('motion-preference').textContent=reduced()?lang('Activer les animations','Enable motion'):lang('Réduire les animations','Reduce motion');
    settings.bind($('motion-preference'),reduced());
@@ -9314,7 +9341,9 @@ function createSpaceScene(){
      a.href=UsinerContact.mail(a.dataset.email);
    }
    $('copy-address').setAttribute('aria-label',lang('Copier l’adresse e-mail','Copy email address'));
-
+   prev.setAttribute('aria-label',lang('Film précédent','Previous film'));
+   next.setAttribute('aria-label',lang('Film suivant','Next film'));
+   if(total)describe(Math.max(0,current));
  }
  $('copy-address').addEventListener('click',async()=>{
    const address=document.querySelector('.direct-address a'),status=$('copy-msg');
@@ -9328,7 +9357,110 @@ function createSpaceScene(){
    }
    clearTimeout(copyTimer);copyTimer=setTimeout(()=>status.textContent='',3000)
  });
- function measure(){dirty=false;
+ function add(parent,tag,cls){
+   const el=document.createElement(tag);el.className=cls;parent.append(el);return el
+ }
+ function paintImage(host,film){
+   const link=Films.media(film.url);
+   if(film.poster||link.poster){
+     const mist=add(host,'img','select-halo');mist.alt='';
+     const frame=add(host,'div','select-matte');
+     const img=add(frame,'img','select-cover');
+     Films.cover(img,film,p=>{
+       mist.src=p.currentSrc;
+       const shot=p.src.slice(-36).split('/').pop();
+       const clip=film.category==='clips'&&film.poster===p.src&&shot==='maxresdefault.jpg',snow=shot==='maxres1.jpg',trek=link.hasCover&&!film.poster;
+       const factor=clip?.79:1;
+       const wide=p.naturalWidth/p.naturalHeight;
+       frame.style.setProperty('--bound',Math.round(p.naturalWidth*factor)+'px');
+       frame.style.setProperty('--ratio',clip?'1.5':snow?'2.02':String(wide));
+       if(clip)frame.classList.add('inset-film');
+       if(trek)frame.classList.add('panoramic-film');
+     });
+   }else if(link.type==='MP4'){
+     const v=add(add(host,'div','select-matte'),'video','select-cover');v.muted=true;v.playsInline=true;v.preload='metadata';
+     v.onloadeddata=()=>v.classList.add('loaded');
+     v.src=(film.blob||link.src).split('#')[0]+'#t=0.25';
+   }
+ }
+ function describe(i){
+   const film=selection[i];current=i;
+   title.textContent=film.title;title.classList.toggle('long-title',film.title.length>20);
+   stage.classList.toggle('travel-film',film.category==='voyage');
+   caption.textContent=[film.tag||lang(Films.tags[film.category],names[film.category]),film.place,film.year].filter(Boolean).join('   /   ');
+   $('select-count').textContent=two(i+1)+'   /   '+two(total);
+   play.setAttribute('aria-label',lang('Voir le film ','Watch ')+film.title);
+   buttons.forEach((b,j)=>{b.setAttribute('aria-current',String(i===j));b.setAttribute('aria-label',lang('Afficher ','Show ')+selection[j].title)});
+ }
+ function selectManual(i){
+   if(total<2)return;
+   const to=(i+total)%total;
+   if(!rail){describe(to);paint(to,1,1);return}
+   const target=chapterStart+rail*to/(total-1);
+   window.scrollTo({top:Math.max(0,target),behavior:reduced()?'instant':'smooth'});
+ }
+ function build(){
+   if(!total){
+     for(const a of document.querySelectorAll('a[href="#selection"]'))a.href='#portfolio';
+     return
+   }
+   track.hidden=false;
+   $('open-index').onclick=()=>UsinerFilms.watch(UsinerFilms.list);
+   // Les défilements verticaux et le zoom restent natifs.
+   let start=null;
+   stage.addEventListener('pointerdown',e=>{
+     if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('button,a')){
+       start=null;return
+     }
+     start={id:e.pointerId,x:e.clientX,y:e.clientY}
+   },{passive:true});
+   stage.addEventListener('pointercancel',()=>start=null,{passive:true});
+   stage.addEventListener('pointerup',e=>{
+     if(!start||start.id!==e.pointerId)return;
+     const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
+     if(Math.abs(dx)>Math.max(46,Math.abs(dy)*1.6))selectManual(current+(dx<0?1:-1))
+   },{passive:true});
+   for(const [i,film] of selection.entries()){
+     const layer=add(grid,'div','select-layer');images.push(layer);paintImage(layer,film);
+     const choice=add(chapters,'button','select-tick');choice.type='button';
+     add(choice,'i','');choice.onclick=()=>selectManual(i);buttons.push(choice);
+   }
+   prev.onclick=()=>selectManual(current-1);next.onclick=()=>selectManual(current+1);
+   play.onclick=()=>{const film=selection[current];UsinerFilms.watch([film])};
+   track.querySelector('.select-bottom').hidden=total===1;
+   track.addEventListener('keydown',e=>{
+     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectManual(current+(e.key==='ArrowRight'?1:-1))}
+   });
+   describe(0)
+ }
+ function paint(pos,entrance,stay){
+   const still=reduced();
+   const index=Math.min(total-1,Math.max(0,Math.round(pos)));
+   if(index!==current)describe(index);
+   const transition=still?0:ease(clamp(1-Math.abs(pos-index)*2));
+   const ink=still?1:ease(clamp((transition-.03)*1.5));
+   stage.style.setProperty('--open',entrance.toFixed(4));
+   stage.style.setProperty('--cut',ink.toFixed(4));
+   stage.style.setProperty('--depart',(1-stay).toFixed(4));
+   for(let j=0;j<total;j++){
+     const layer=images[j],delta=pos-j;
+     const show=j===0?1:still?+(j===index):ease(clamp((delta+.73)/.46));
+     buttons[j].style.setProperty('--played',(still?+(j===index):clamp((delta+.5)*(j===total-1?2:1))).toFixed(4));
+     const visible=!(show===0||!still&&delta>.74);
+     if(!visible&&layer.style.visibility==='hidden')continue;
+     layer.style.setProperty('--wipe',(100*(1-show)).toFixed(3)+'%');
+     layer.style.setProperty('--fwd',(still?0:Math.min(1,Math.max(-1,delta))+(1-entrance)*-.65+(1-stay)*.35).toFixed(4));
+     layer.style.visibility=visible?'visible':'hidden';
+   }
+ }
+ function measure(){
+   dirty=false;navHeight=nav.offsetHeight;
+   const top=Math.max(navHeight,60);
+   track.style.setProperty('--mast',top+'px');
+   track.style.setProperty('--distance',(total>1?(total-1)*65:0)+'svh');
+   stageHeight=stage.offsetHeight;
+   rail=Math.max(0,track.offsetHeight-stageHeight);
+   chapterStart=Math.round(track.getBoundingClientRect().top+scrollY-top);
    endY=Math.max(1,root.scrollHeight-innerHeight)
  }
  function tick(){
@@ -9336,7 +9468,15 @@ function createSpaceScene(){
    const rescan=dirty;if(dirty)measure();
    const y=follow(Math.max(0,scrollY),queue,rescan);
    nav.style.setProperty('--read',clamp(y/endY).toFixed(5));
-
+   if(total){
+     const off=y-chapterStart;
+     if(rescan||off>=-stageHeight-200&&off<=rail+stageHeight+200||lastScroll<chapterStart&&y>=chapterStart||lastScroll>chapterStart+rail&&y<=chapterStart+rail){
+       const enter=ease(clamp(1+off/Math.max(1,.95*stageHeight)));
+       const stay=1-ease(clamp((off-rail)/Math.max(1,stageHeight)));
+       paint(rail?clamp(off/rail)*(total-1):0,reduced()?1:enter,reduced()?1:stay);
+     }
+   }
+   lastScroll=y
  }
  const queue=()=>{if(!frame)frame=requestAnimationFrame(tick)};
  const resize=()=>{dirty=true;queue()};
@@ -9347,14 +9487,14 @@ function createSpaceScene(){
    txt.textContent=lang('Activer les animations','Enable motion');
    a.querySelector('svg').style.transform='rotate(-90deg)';
  }
- links();tick();
+ build();links();tick();
  addEventListener('scroll',queue,{passive:true});
  addEventListener('resize',resize,{passive:true});
  addEventListener('pageshow',resize);addEventListener('load',resize);
  motion.addEventListener?.('change',resize);
  new MutationObserver(changes=>{if(changes.some(x=>x.attributeName==='lang'))links();resize()}).observe(root,{attributes:true,attributeFilter:['class','lang']});
  if('ResizeObserver' in window){
-   const observer=new ResizeObserver(resize);[hero,nav,$('portfolio'),$('services'),$('projet')].forEach(el=>observer.observe(el))
+   const observer=new ResizeObserver(resize);[hero,nav,track,$('portfolio'),$('services'),$('projet')].forEach(el=>observer.observe(el))
  }
  document.fonts?.ready.then(resize);
 })();
