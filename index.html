@@ -1869,7 +1869,20 @@ function frameBudget(){
 #portfolio .film-card .portfolio-overlay{opacity:1;transform:none;background:linear-gradient(transparent 45%,#000d)}
 #portfolio .film-card .portfolio-name,#portfolio .film-card .portfolio-tag{opacity:1;transform:none}
 #portfolio,#selection{scroll-margin-top:85px}
-</style></head>
+</style><style>
+#nav-portal[hidden]{display:none}
+@media(min-width:769px) and (max-width:970px){
+#navbar:has(#nav-portal:not([hidden])) .nav-links{gap:10px}
+#navbar:has(#nav-portal:not([hidden])) #us-start{font-size:0;gap:0;letter-spacing:0;padding:0;min-width:36px;margin-left:10px}
+#navbar:has(#nav-portal:not([hidden])) .nav-links a{letter-spacing:.06em;font-size:10px}
+}
+@media(max-width:768px) and (max-height:580px){#navbar .nav-links.open{gap:16px;overflow:auto}}
+</style>
+<script type="module">
+import {url,key} from './espace-client/config.js';
+if(url && key)document.getElementById('nav-portal').hidden=false;
+</script>
+</head>
 <body>
 
   <dialog id="first-reel" aria-label="Usiner Production">
@@ -1892,6 +1905,7 @@ function frameBudget(){
       <li><a href="#portfolio" onclick="closeMenu()" data-i18n="nav-portfolio">Portfolio</a></li>
       <li><a href="#voyage" onclick="closeMenu()" data-i18n="nav-voyage">Voyage</a></li>
       <li><a href="#reseaux" onclick="closeMenu()" data-i18n="nav-reseaux">Réseaux</a></li>
+      <li id="nav-portal" hidden><a href="./espace-client/" data-i18n="nav-client">Espace client</a></li>
       <li><button class="lang-btn" onclick="closeMenu()" aria-label="Toggle language">FR</button></li>
     </ul>
 <a id="nav-ask" href="mailto:usinerproduction@gmail.com" data-email=""><span data-i18n="nav-ask">Contact</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16 16 4M4.5 4H16v11.5"/></svg></a>
@@ -2254,6 +2268,7 @@ function frameBudget(){
     <div class="footer-right">
       <a href="https://instagram.com/UsinerProduction" target="_blank" class="footer-insta">@UsinerProduction</a>
       <a id="motion-preference" href="#hero"></a>
+      <a href="./espace-client/" class="footer-insta" data-i18n="nav-client">Espace client</a>
       <p class="footer-copy">© 2026 Usiner Production</p>
     </div>
   </footer>
@@ -9696,6 +9711,7 @@ function createSpaceScene(){
         'nav-portfolio': 'Portfolio',
         'nav-voyage': 'Globe',
         'nav-reseaux': 'Réseaux',
+        'nav-client': 'Espace client',
         'hero-eyebrow': 'Réalisation & Post-Production Vidéo',
         'hero-tagline': 'Clips · Mariages · Événements · Entreprises',
         'hero-sub': 'Chaque moment mérite d\'être filmé avec intention. Je capture vos histoires et les transforme en visuels qui marquent.',
@@ -9750,6 +9766,7 @@ function createSpaceScene(){
         'nav-portfolio': 'Portfolio',
         'nav-voyage': 'Globe',
         'nav-reseaux': 'Social',
+        'nav-client': 'Client area',
         'hero-eyebrow': 'Film Production & Post-Production',
         'hero-tagline': 'Clips · Weddings · Events · Corporate',
         'hero-sub': 'Every moment deserves to be filmed with intention. I capture your stories and turn them into visuals that make an impact.',
