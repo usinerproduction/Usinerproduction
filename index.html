@@ -1157,8 +1157,11 @@ html.printing{overflow:hidden;scroll-behavior:auto}
 }
 /* Le mode jeu reste indépendant de l'accueil. */
 #navbar .nav-links{margin-left:auto}
-#us-start{margin-left:clamp(16px,2.4vw,36px);display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:7px 14px;border:1px solid #deb19370;border-radius:20px;color:#ffe1c9;background:linear-gradient(112deg,#71302340,#213a5738);cursor:pointer;font:500 11px/1 Inter,Arial,sans-serif;letter-spacing:.105em;text-transform:uppercase;transition:border-color .2s,background .2s}
-#us-start:hover,#us-start:focus-visible{border-color:#ffbf87;background:#793e294d}
+#us-start{margin-left:clamp(16px,2.4vw,36px);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 6px;border:0;background:transparent;color:#b9b5b2;cursor:pointer;font:400 12px/1 Inter,Arial,sans-serif;letter-spacing:.025em;transition:color .2s}
+#us-start svg{width:16px;height:15px}
+#us-start:hover,#us-start:focus-visible{color:#ffe1c9}
+#us-start:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@media(max-width:768px){#navbar #us-start{padding:0;gap:0;font-size:0;letter-spacing:0}#navbar #us-start svg{width:18px;height:16px}}
 @media(min-width:769px) and (max-width:1250px){#navbar .nav-tagline{display:none}#navbar .nav-links{gap:clamp(13px,2.2vw,26px)}#navbar .nav-links .lang-btn{margin:0}#navbar{padding-inline:3vw}}
 @media(max-width:768px){#us-start{margin-left:auto;margin-right:13px;font-size:10px;padding-inline:12px}#navbar .nav-links{margin:0}}
 html.us-running{overflow:hidden;scroll-behavior:auto}
@@ -1892,7 +1895,7 @@ function frameBudget(){
       <li><button class="lang-btn" onclick="closeMenu()" aria-label="Toggle language">FR</button></li>
     </ul>
 <a id="nav-ask" href="mailto:usinerproduction@gmail.com" data-email=""><span data-i18n="nav-ask">Contact</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16 16 4M4.5 4H16v11.5"/></svg></a>
-<button id="us-start" type="button" aria-haspopup="dialog" aria-controls="us-game"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10q3 0 4 5l1 6q.2 4-3 3l-4-4H9l-4 4q-3 .8-3-3l1-6q1-5 4-5Z"/><path d="M6 8h4M8 6v4M15 9h.4M18 7h.4"/></svg>Interactive</button>
+<button id="us-start" title="Usiner Interactive" aria-label="Usiner Interactive" type="button" aria-haspopup="dialog" aria-controls="us-game"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10q3 0 4 5l1 6q.2 4-3 3l-4-4H9l-4 4q-3 .8-3-3l1-6q1-5 4-5Z"/><path d="M6 8h4M8 6v4M15 9h.4M18 7h.4"/></svg>Interactive</button>
     <button class="burger" aria-controls="navLinks" aria-expanded="false" id="burger" onclick="toggleMenu()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
