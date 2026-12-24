@@ -1466,9 +1466,9 @@ html:has(#projection[open]){overflow:hidden}
 body{overflow-x:clip}
 :root{--ivory:#f6eee3;--sand:#d6bb99;--display:'Bebas Neue','Arial Narrow',Impact,sans-serif}
 #navbar:after{content:'';position:absolute;inset:auto 0 0;height:1.5px;pointer-events:none;background:linear-gradient(90deg,#9b5948,#e7be98 54%,#b4c8dd);transform-origin:left;transform:scaleX(var(--read,0))}
-#nav-ask{margin-left:clamp(16px,2.4vw,36px);display:inline-flex;align-items:center;gap:7px;min-height:40px;color:#edcfad;text-decoration:none;font:500 11px/1 Inter,Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
-#nav-ask svg,.svc-ask svg,.end-actions svg{transition:transform .28s ease}
-:is(#nav-ask,.svc-ask,.end-actions a):hover svg{transform:translate(3px,-3px)}
+#nav-portal{white-space:nowrap;margin-left:clamp(16px,2.4vw,36px);display:inline-flex;align-items:center;gap:7px;min-height:40px;color:#edcfad;text-decoration:none;font:500 11px/1 Inter,Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+#nav-portal svg,.svc-ask svg,.end-actions svg{transition:transform .28s ease}
+:is(#nav-portal,.svc-ask,.end-actions a):hover svg{transform:translate(3px,-3px)}
 #hero .btn-ghost{border-color:#d6b59080;color:#f0d7b8}
 #hero .btn-ghost:hover{color:white;border-color:white}
 .reel-next{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:max(5vw,25px);display:inline-flex;align-items:center;gap:12px;padding:12px 0;color:#d0c9bd;text-decoration:none;font:400 .78rem/1.5 Inter,Arial}
@@ -1574,13 +1574,13 @@ body{overflow-x:clip}
 }
 @media(min-width:769px) and (max-width:970px){
  #navbar .nav-links{gap:16px}#navbar .nav-links a{font-size:10px;letter-spacing:.13em}
- #nav-ask{margin-left:17px;font-size:10px;letter-spacing:.1em}#us-start{margin-left:16px;padding-inline:12px}
+ #nav-portal{margin-left:17px;font-size:10px;letter-spacing:.1em}#us-start{margin-left:16px;padding-inline:12px}
 }
 @media(max-width:768px){
  #navbar{padding-inline:1.15rem;gap:12px}
- #nav-ask{margin-left:auto;font-size:10px;gap:4px;letter-spacing:.07em}
- #nav-ask svg{width:14px}
- #us-start{margin:0;gap:7px}
+ #nav-portal{margin-left:0;font-size:10px;gap:4px;letter-spacing:.07em}
+ #nav-portal svg{width:14px}
+ #us-start{margin:0 0 0 auto;gap:7px}
  #hero>.reel-next{bottom:max(12px,env(safe-area-inset-bottom))}
  #selection{--gutter:6vw}
  .select-head{top:7%}
@@ -1615,7 +1615,7 @@ body{overflow-x:clip}
 @media(max-width:370px){
  #navbar{padding-inline:14px;gap:8px}
  #us-start{padding-inline:9px;letter-spacing:.05em}
- #nav-ask svg{display:none}
+ #nav-portal svg{display:none}
 }
 @media(max-height:570px){
  .select-head{top:6%}
@@ -1628,7 +1628,7 @@ body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){
  .reel-next svg{animation:none}
  #selection .select-screen{clip-path:none}
- #selection .select-cover,#services .service-card,.svc-ask svg,#nav-ask svg,.end-actions svg{transition:none}
+ #selection .select-cover,#services .service-card,.svc-ask svg,#nav-portal svg,.end-actions svg{transition:none}
 }
 
 #hero>a.reel-next{position:absolute;z-index:3}
@@ -1905,11 +1905,11 @@ if(url && key)document.getElementById('nav-portal').hidden=false;
       <li><a href="#portfolio" onclick="closeMenu()" data-i18n="nav-portfolio">Portfolio</a></li>
       <li><a href="#voyage" onclick="closeMenu()" data-i18n="nav-voyage">Voyage</a></li>
       <li><a href="#reseaux" onclick="closeMenu()" data-i18n="nav-reseaux">Réseaux</a></li>
-      <li id="nav-portal" hidden><a href="./espace-client/" data-i18n="nav-client">Espace client</a></li>
+      <li><a href="mailto:usinerproduction@gmail.com" data-email="" onclick="closeMenu()" data-i18n="nav-ask">Contact</a></li>
       <li><button class="lang-btn" onclick="closeMenu()" aria-label="Toggle language">FR</button></li>
     </ul>
-<a id="nav-ask" href="mailto:usinerproduction@gmail.com" data-email=""><span data-i18n="nav-ask">Contact</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16 16 4M4.5 4H16v11.5"/></svg></a>
 <button id="us-start" title="Usiner Interactive" aria-label="Usiner Interactive" type="button" aria-haspopup="dialog" aria-controls="us-game"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10q3 0 4 5l1 6q.2 4-3 3l-4-4H9l-4 4q-3 .8-3-3l1-6q1-5 4-5Z"/><path d="M6 8h4M8 6v4M15 9h.4M18 7h.4"/></svg>Interactive</button>
+    <a id="nav-portal" href="./espace-client/" hidden><span data-i18n="nav-client">Espace client</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16 16 4M4.5 4H16v11.5"/></svg></a>
     <button class="burger" aria-controls="navLinks" aria-expanded="false" id="burger" onclick="toggleMenu()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
