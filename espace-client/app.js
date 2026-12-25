@@ -121,14 +121,20 @@ function render(){
  const banner=node(root,'section',null,'card banner');
  node(banner,'small','Étape '+(p.stage+1)+' / 5 · '+stages[p.stage]);
  node(banner,'h2',p.title);
- const meter=node(banner,'progress');meter.max=5;meter.value=p.stage+1;meter.setAttribute('aria-label','Avancement du projet');
+ const steps=node(banner,'ol',null,'steps');
+ steps.setAttribute('aria-label','Avancement du projet');
+ stages.forEach((stage,index)=>{
+  const step=node(steps,'li',stage);
+  if(index<p.stage)step.className='done';
+  if(index===p.stage)step.setAttribute('aria-current','step');
+ });
  if(p.note)node(banner,'p',p.note,'note');
  const list=node(root,'section',null,'card');
  node(list,'h3','Fichiers du projet');
  if(!p.files.length)node(list,'p','Aucun fichier disponible pour le moment.');
  else node(list,'p','Pour conserver la qualité du film, téléchargez le fichier original depuis SwissTransfer. Pour les gros fichiers, utilisez un ordinateur avec suffisamment d’espace libre.');
  for(const item of p.files){
-  const row=node(list,'div',null,'row');
+  const row=node(list,'div',null,'row delivery');
   const label=node(row,'div');
   node(label,'small',kinds[item.kind]+(item.bytes?' · '+new Intl.NumberFormat('fr-FR',{style:'unit',unit:'gigabyte',maximumSignificantDigits:3}).format(item.bytes/1e9):''));
   node(label,'strong',item.label);
@@ -224,3 +230,4 @@ function studio(root,p){
   if(confirm('Supprimer définitivement le suivi, les accès et les liens de « '+p.title+' » ? Les transferts SwissTransfer ne seront pas supprimés.'))await save('delete',{});
  },'link warn');
 }
+
