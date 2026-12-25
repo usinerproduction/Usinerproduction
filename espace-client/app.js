@@ -15,6 +15,7 @@ function notify(message){
  timer=setTimeout(()=>$('status').hidden=true,8500);
 }
 function clear(){
+ document.getElementById('audience')?.remove();
  generation++;session=null;state=null;current=null;clearTimeout(expiry);
  $('project').replaceChildren();$('projects').replaceChildren();
  $('desk').hidden=$('quit').hidden=true;
@@ -94,6 +95,12 @@ function show(next){
  $('role').textContent=state.admin?'Administration':'Espace client';
  $('heading').textContent=state.admin?'Studio':'Mes projets';
  $('create').hidden=!state.admin;
+ document.getElementById('audience')?.remove();
+ if(state.admin){
+  import('./audience.js?v=1').then(({showAudience})=>{
+   if(state===next&&session)showAudience(request);
+  }).catch(()=>{if(state===next)notify('Statistiques indisponibles.')});
+ }
  $('projects').replaceChildren();
  for(const p of state.projects)$('projects').add(new Option(p.title,p.id));
  $('projects').disabled=!state.projects.length;

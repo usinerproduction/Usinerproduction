@@ -1,0 +1,24 @@
+#audience{margin-bottom:32px}
+#audience h2{font-size:clamp(25px,3vw,34px);margin:0}
+.aud-top,.aud-periods{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.aud-periods{gap:5px}
+.aud-periods button{padding:9px 12px;font-size:13px}
+.aud-periods [aria-pressed=true]{color:#191512;background:var(--gold)}
+.aud-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:18px;margin:24px 0}
+.aud-metrics span,.aud-graph span{color:var(--soft);font-size:13px}
+.aud-metrics strong{display:block;font-size:clamp(25px,3vw,36px);font-weight:500;line-height:1.3}
+.aud-metrics>div:first-child strong{color:var(--gold)}
+.aud-graph{display:flex;gap:clamp(3px,1vw,12px);text-align:center;margin:15px 0}
+.aud-graph>div{flex:1;min-width:0}
+.aud-graph svg{display:block;width:100%;height:90px;color:var(--gold);background:#ffffff08;border-bottom:1px solid var(--line)}
+.aud-graph span{font-size:clamp(9px,2.4vw,13px)}
+#audience details{margin:0;padding:16px 0 0;border:0;border-top:1px solid var(--line);border-radius:0}
+#audience summary{color:var(--soft);font-size:14px}
+.aud-table{overflow:auto;max-height:300px}
+.aud-table table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap;text-align:right}
+.aud-table :is(td,th){border-bottom:1px solid var(--line);padding:8px}
+.aud-table :is(td,th):first-child{text-align:left}
+@media(max-width:500px){
+ .aud-metrics{grid-template-columns:1fr 1fr;gap:12px}
+ .aud-periods button{padding-inline:7px;font-size:12px}
+}
