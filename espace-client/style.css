@@ -102,7 +102,7 @@ html:has(#arrival[open]){overflow:hidden}
  .return{top:max(8px,env(safe-area-inset-top));left:5vw;color:#fff;font-size:13px;text-shadow:0 1px 5px #000}
  .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(#0009,transparent 36%);pointer-events:none}
  #replay{left:auto;top:max(8px,env(safe-area-inset-top));bottom:auto;right:4%;width:44px;background:transparent;border:0;z-index:1}
- #replay span{display:none}
+ #replay span{display:inline}
  #login-title{font-size:clamp(35px,8vw,42px);margin-top:10px}
  #login-help{font-size:15px;margin-top:10px}
  #signin{margin-top:24px}
@@ -144,7 +144,7 @@ html:has(#arrival[open]){overflow:hidden}
 }
 @media(max-width:760px){
  .frame{display:none}
- #replay{padding:0}
+ #replay{width:auto;padding:0 12px;gap:6px;background:#101012a8;border:1px solid #ffffff3d;font-size:12px}
  .cover:before{background:linear-gradient(transparent 75%,#211b18)}
  #login-title{font-size:42px}
  .panel{padding-top:25px}
@@ -205,3 +205,8 @@ form{grid-template-columns:minmax(0,1fr)}
  .bar{gap:10px}
  aside{padding:15px}
 }
+
+#arrival .timeline{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ffffff1a;pointer-events:none}
+#arrival .timeline i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+#arrival button{border-radius:24px;padding-inline:18px}
+@media(max-width:350px){.return{font-size:12px;gap:3px}#replay{padding-inline:8px}}

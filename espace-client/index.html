@@ -10,14 +10,15 @@
 <title>Espace client · Usiner Production</title>
 <link rel="preload" href="atelier.webp" as="image">
 <link rel="preload" href="logo.png" as="image">
-<link rel="stylesheet" href="style.css?v=studio2">
-<script type="module" src="entree.js?v=clap2"></script>
+<link rel="stylesheet" href="style.css?v=premiere3">
+<script type="module" src="entree.js?v=premiere3"></script>
 <script type="module" src="app.js?v=studio2"></script>
 </head>
 <body>
 <dialog id="arrival" aria-label="Entrée du studio Usiner Production">
 <canvas aria-hidden="true"></canvas>
-<button type="button" autofocus>Passer l’animation <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 3 5 5-5 5"/></svg></button>
+<div class="timeline" aria-hidden="true"><i></i></div>
+<button type="button" autofocus>Passer <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 3 5 5-5 5"/></svg></button>
 </dialog>
 <header><a href="../" aria-label="Retour au portfolio"><img src="logo.png" width="146" height="83" alt="Usiner Production"></a>
 <nav><a href="../">Portfolio</a><button type="button" class="link" hidden id="quit">Déconnexion</button></nav>
@@ -27,7 +28,7 @@
 <div class="cover">
 <canvas role="img" aria-label="Accueil du studio Usiner Production"></canvas>
 <div class="frame" aria-hidden="true"><span>Usiner Production</span></div>
-<button id="replay" type="button" aria-label="Voir l’entrée du studio" title="Voir l’entrée du studio" hidden><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 5"/></svg><span>Voir l’entrée</span></button>
+<button id="replay" type="button" aria-label="Rejouer l’entrée du studio" title="Rejouer l’entrée du studio" hidden><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 5"/></svg><span>Rejouer l’entrée</span></button>
 </div>
 <div class="panel">
 <a class="return" href="../"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>Retour au site</a>

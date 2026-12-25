@@ -205,7 +205,10 @@ function draw(canvas,assets,progress,width,height,doorOpening){
  const camera=mix(-10.8,3.8,move);
  const eye=1.55,near=camera+.16;
  const centre=width*.5,horizon=height*mix(.68,.53,smooth(.04,.64,k));
- const f=mix(Math.min(height*1.14,width*1.22),Math.min(height*1.06,width*mix(.98,.65,smooth(.74,1,k))),smooth(.44,.8,k));
+ // En portrait, garder les portes dans le cadre et resserrer sur le logo.
+ const portrait=smooth(1.05,1.9,height/width);
+ const wide=mix(Math.min(height*1.14,width*1.22),Math.min(height*1.06,width*mix(.98,.65,smooth(.74,1,k))),smooth(.44,.8,k));
+ const f=mix(wide,width*mix(1.53,.91,smooth(.24,.81,k)),portrait);
  const scale=z=>f/(Math.max(near,z)-camera);
  const X=(x,z)=>centre+x*scale(z),Y=(y,z)=>horizon+(eye-y)*scale(z);
  function face(image,x,y,z,meters,high){
@@ -319,7 +322,7 @@ function draw(canvas,assets,progress,width,height,doorOpening){
  glow(0,.044,7.99,2.49,.082,'#ffc07369');
  if(camera<0){
   floor(near,0,width,false);
-  const open=doorOpening??smooth(.294,.575,k);
+  const open=doorOpening??smooth(.245,.55,k);
   const s=scale(0);
   // Deux vantaux fixes et deux mobiles qui coulissent derrière les montants.
   if(camera<-.14){
@@ -357,7 +360,7 @@ function draw(canvas,assets,progress,width,height,doorOpening){
  const shade=c.createRadialGradient(centre,horizon,0,centre,horizon,Math.hypot(width*.5,horizon));
  shade.addColorStop(.24,'#05050800');shade.addColorStop(.78,'#08070a39');shade.addColorStop(1,'#040408b3');
  rect(c,0,0,w,h,shade);
- c.save();c.globalAlpha=.026;rect(c,0,0,w,h,c.createPattern(grain,'repeat'));c.restore();
+ if(k===1){c.save();c.globalAlpha=.026;rect(c,0,0,w,h,c.createPattern(grain,'repeat'));c.restore()}
 }
 
 function fit(canvas,bounds,limit){
@@ -367,92 +370,105 @@ function fit(canvas,bounds,limit){
 async function welcome(){
  const modal=document.getElementById('arrival'),replay=document.getElementById('replay');
  const movie=modal.querySelector('canvas'),cover=document.querySelector('.cover'),still=cover.querySelector('canvas');
+ const skip=modal.querySelector('button'),progress=modal.querySelector('.timeline i');
  const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const motion=new URL(location.href).searchParams.get('motion')!=='0';
+ const auto=new URL(location.href).searchParams.get('motion')!=='0';
  const logo=document.querySelector('header img'),room=new Image();
  room.src='atelier.webp';
- let assets,frame,timer,running=false;
+ let assets,frame,timer,running=false,pending=auto&&!reduced.matches;
+ let screen,box,inline=false,dirty=true;
+ function visible(){
+  return !document.hidden&&cover.offsetWidth>0&&cover.getBoundingClientRect().bottom>0;
+ }
  function stop(){
-  clearTimeout(timer);cancelAnimationFrame(frame);
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
   running=false;
   if(modal.open)modal.close();
   movie.width=movie.height=1;
  }
- function visible(){
-  return !document.hidden&&cover.offsetWidth>0&&cover.getBoundingClientRect().bottom>0;
+ function measure(){
+  box=cover.getBoundingClientRect();
+  if(!box.width||!box.height)return;
+  fit(still,box,mobile.matches?330000:1200000);
+  draw(still,assets,1,still.width,still.height);
+  if(modal.open){
+   screen=modal.getBoundingClientRect();
+   fit(movie,screen,mobile.matches?480000:1050000);
+  }
+  dirty=false;
  }
  function finish(){
+  const redraw=inline||dirty;
   stop();
-  if(assets&&visible())draw(still,assets,1,still.width,still.height);
- }
- function refresh(){
-  stop();
-  if(!assets||!visible())return;
-  const box=cover.getBoundingClientRect();
-  fit(still,box,mobile.matches?330000:1200000);
-  finish();
+  if(redraw&&assets&&visible())measure();
  }
  function begin(){
-  if(!visible())return;
-  if(running||reduced.matches){finish();return}
-  stop();running=true;
-  const inline=mobile.matches||!modal.showModal;
-  const target=inline?still:movie;
-  let started,previous=-Infinity,ratio=1;
+  if(!assets||running||!visible())return;
+  pending=false;
+  inline=!modal.showModal;
   if(!inline){
-   modal.style.clipPath='none';modal.querySelector('button').style.opacity=1;
-   modal.showModal();
-   const screen=modal.getBoundingClientRect();
-   fit(movie,screen,1050000);
-   ratio=cover.getBoundingClientRect().width/screen.width;
+   modal.style.clipPath='none';
+   skip.style.opacity=1;
+   progress.style.transform='scaleX(0)';
+   try{modal.showModal()}catch{inline=true}
   }
+  running=true;
+  const target=inline?still:movie;
+  let start,previous=-Infinity;
   function play(now){
+   if(!running)return;
    try{
-    started??=now;
-    const k=clamp((now-started)/(inline?3200:3650));
-    if(k===1){finish();return}
-    if(now-previous>=(inline?30:15)){
+    if(dirty)measure();
+    start??=now;
+    const t=clamp((now-start)/4450);
+    if(t===1){finish();return}
+    if(now-previous>=(mobile.matches?29:14)){
      previous=now;
-     const unfold=smooth(.74,1,k),w=mix(1,ratio,unfold);
-     if(!inline&&unfold>0){
-      modal.querySelector('button').style.opacity=clamp(1-unfold*4);
-      modal.style.clipPath='inset(0 '+100*(1-w)+'% 0 0)';
+     // Stabilisation sur la façade, travelling, puis raccord avec le formulaire.
+     const k=clamp((t-.045)/.93);
+     const reveal=inline?0:smooth(.79,1,t);
+     let w=1,h=1;
+     if(!inline){
+      w=mix(1,Math.min(1,box.width/screen.width),reveal);
+      h=mix(1,Math.min(1,box.height/screen.height),reveal);
+      skip.style.opacity=1-smooth(.73,.81,t);
+      progress.style.transform='scaleX('+clamp(t/.8)+')';
+      modal.style.clipPath='inset(0 '+100*(1-w)+'% '+100*(1-h)+'% 0)';
      }
      draw(target,assets,k,target.width*w,target.height);
     }
     frame=requestAnimationFrame(play);
    }catch{finish()}
   }
-  timer=setTimeout(finish,4900);
-  frame=requestAnimationFrame(play);
+  dirty=true;
+  timer=setTimeout(finish,6200);
+  play(performance.now());
  }
- modal.querySelector('button').onclick=finish;
+ function refresh(){
+  dirty=true;
+  if(!visible()){stop();return}
+  if(!assets||running)return;
+  if(pending&&!reduced.matches&&!document.activeElement?.matches?.('input,textarea,select'))begin();
+  else{pending=false;measure()}
+ }
+ skip.onclick=finish;
  modal.addEventListener('cancel',finish);
  try{
-  await Promise.all([logo.decode().catch(()=>{}),room.decode().catch(()=>{})]);
+  await Promise.all([logo,room].map(img=>img.decode?.().catch(()=>{})));
   assets=materials(logo,room.naturalWidth?room:null,mobile.matches);
-  refresh();
-  let bounds=cover.getBoundingClientRect();
-  function resize(){
+  replay.hidden=false;
+  replay.onclick=()=>{window.scrollTo(0,0);begin()};
+  if(window.ResizeObserver)new ResizeObserver(()=>{
    const next=cover.getBoundingClientRect();
-   if(next.width===bounds.width&&next.height===bounds.height)return;
-   bounds=next;refresh();
-  }
-  if(window.ResizeObserver)new ResizeObserver(resize).observe(cover);
-  else window.addEventListener('resize',resize);
-  if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
-   if(!entry.isIntersecting)stop();
-   else if(!running)refresh();
+   if(next.width!==box?.width||next.height!==box?.height)refresh();
   }).observe(cover);
+  window.addEventListener('resize',refresh);
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('pagehide',stop);
-  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
-  function preferences(){replay.hidden=reduced.matches;refresh()}
-  reduced.addEventListener('change',preferences);
-  mobile.addEventListener('change',refresh);
-  replay.hidden=reduced.matches;
-  replay.onclick=()=>{window.scrollTo(0,0);begin()};
-  if(motion&&!reduced.matches&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')begin();
+  window.addEventListener('pageshow',e=>{if(e.persisted){pending=auto&&!reduced.matches;refresh()}});
+  reduced.addEventListener?.('change',()=>{if(reduced.matches){pending=false;finish()}});
+  refresh();
  }catch{stop()}
 }
 welcome();
