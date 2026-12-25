@@ -34,8 +34,8 @@ textarea{resize:vertical;min-height:94px}
 .grid{display:grid;grid-template-columns:minmax(220px,25%) minmax(0,1fr);gap:clamp(22px,5vw,78px)}
 aside select{margin-top:8px}
 .card,details{padding:clamp(19px,3vw,36px);background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:20px;overflow-wrap:anywhere}
-.banner{background:linear-gradient(90deg,#090a0ef7,#090a0e91),url(studio.webp) center 40%/cover}
-progress{width:100%;height:7px;accent-color:var(--gold);margin:19px 0 0}
+
+
 .note{white-space:pre-line}
 .row{flex-wrap:wrap;border-top:1px solid var(--line);padding:20px 0 6px;margin-top:15px;gap:12px}
 .row p,.card>p:last-child{margin:6px 0;font-size:14px}
@@ -71,19 +71,19 @@ canvas{display:block;width:100%;height:100%}
 .cover canvas{position:absolute;inset:0}
 #replay{position:absolute;left:5%;bottom:4%;gap:9px;padding:0 12px;color:#fff9ed;font-size:13px;font-weight:450;background:#11111373;border:1px solid #fff3;border-radius:6px}
 #replay:hover{background:#121213}
-.panel{display:grid;grid-template-columns:minmax(0,412px);justify-content:center;align-content:center;position:relative;padding:106px 5vw 82px;background:#111113}
+.panel{display:grid;grid-template-columns:minmax(0,412px);justify-content:center;align-content:center;position:relative;padding:106px 5vw 82px;background:radial-gradient(ellipse at 0 0,#30251e,transparent 58%),#121214}
 #access,#waiting{min-width:0}
 .return{position:absolute;top:clamp(24px,5vh,60px);left:max(5vw,calc(50% - 206px));display:inline-flex;align-items:center;gap:9px;color:#c5c2bf;font-size:14px;min-height:44px}
 .panel small{display:flex;align-items:center;gap:9px;letter-spacing:.14em;font-size:11px;font-weight:550}
-#login-title{font-size:clamp(40px,4.2vw,62px);letter-spacing:-.04em;line-height:1.12;font-weight:550;margin-top:16px}
+#login-title{font-size:clamp(40px,4.2vw,62px);letter-spacing:-.04em;line-height:1.12;font-weight:400;margin-top:16px}
 #login-help{font-size:16px;font-weight:400;line-height:1.55;max-width:37ch;color:#b8b7b7;text-wrap:pretty}
 #signin{gap:0;margin-top:36px}
 #signin label{margin:0 0 9px;color:#f2efea}
 #signin label:not(:first-child){margin-top:22px}
-#signin input{height:52px;padding-left:16px;background:#1a1a1d;border-color:#39393d;border-radius:6px}
+#signin input{height:52px;padding-left:46px;background:#ffffff05;border-color:#ffffff30;border-radius:10px}
 #signin input::placeholder{color:#939399;font-weight:400;font-size:15px}
 #signin .secret .link{padding:0 4px;color:#ded9d3;font-weight:500}
-#signin .primary{margin-top:28px;display:flex;gap:14px;min-height:53px;border-radius:6px;font-size:15px;font-weight:600}
+#signin .primary{margin-top:28px;display:flex;gap:14px;min-height:53px;border-radius:10px;font-size:15px;font-weight:600}
 #signin .help{margin-top:18px;padding:7px 0;font-size:13px;color:#acabae}
 .help span{color:#f3ece1;text-decoration:underline;text-decoration-color:#938574;text-underline-offset:4px}
 .help:hover span,.secret .link:hover{color:var(--gold)}
@@ -97,7 +97,7 @@ html:has(#arrival[open]){overflow:hidden}
  #gate{grid-template-columns:47% 53%}
 }
 @media(max-width:760px){
- #gate{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(165px,31svh,310px) 1fr;position:relative}
+ #gate{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(150px,26svh,310px) 1fr;position:relative}
  .panel{position:static;padding:clamp(29px,5vh,56px) max(6.5vw,20px) 28px;align-content:start}
  .return{top:max(8px,env(safe-area-inset-top));left:5vw;color:#fff;font-size:13px;text-shadow:0 1px 5px #000}
  .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(#0009,transparent 36%);pointer-events:none}
@@ -116,4 +116,92 @@ html:has(#arrival[open]){overflow:hidden}
  @keyframes apparaitre{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
  @keyframes attente{from{opacity:0}to{opacity:1}}
  #gate{animation:attente .23s .13s ease-out backwards}
+}
+
+/* Cadre du studio et accès privé */
+.frame{
+ position:absolute;inset:4% 5%;pointer-events:none;
+ background:linear-gradient(#fff9,#fff9) left top,linear-gradient(#fff9,#fff9) right top,
+ linear-gradient(#fff9,#fff9) left top,linear-gradient(#fff9,#fff9) right top;
+ background-size:20px 1px,20px 1px,1px 20px,1px 20px;background-repeat:no-repeat;
+}
+.frame span{position:absolute;right:0;bottom:12px;text-transform:uppercase;letter-spacing:.22em;font-size:11px;text-shadow:0 1px 6px #000}
+.cover:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(transparent 72%,#080709bd)}
+.frame,#replay{z-index:2}
+.return{z-index:2}
+#replay{border-radius:24px;backdrop-filter:blur(12px);padding-inline:17px}
+.panel small:after{content:"";width:48px;height:1px;background:var(--gold);opacity:.55}
+#login-title,.bar h1,.banner h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.045em}
+.field{position:relative;min-width:0}
+.field svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--soft);pointer-events:none}
+.field:focus-within svg{color:var(--gold)}
+#signin input:focus{border-color:var(--gold);box-shadow:0 0 0 4px #f1d4b010}
+.primary{border-radius:9px;background:linear-gradient(110deg,#f9e4c9,#e7bd90);box-shadow:0 5px 20px #0003}
+@media(prefers-reduced-motion:no-preference){
+ .primary svg,.return svg{transition:transform .2s}
+ .primary:hover svg{transform:translateX(4px)}
+ .return:hover svg{transform:translateX(-4px)}
+}
+@media(max-width:760px){
+ .frame{display:none}
+ #replay{padding:0}
+ .cover:before{background:linear-gradient(transparent 75%,#211b18)}
+ #login-title{font-size:42px}
+ .panel{padding-top:25px}
+}
+/* Suivi du film */
+/* Une seule image, estompée sous le titre de l’espace client. */
+body:has(#desk:not([hidden])){
+ background:
+  linear-gradient(180deg,#101012aa 0,#10101277 125px,#101012 315px),
+  linear-gradient(90deg,#101012aa,transparent),
+  #101012 url(studio.webp) center 38% / cover no-repeat;
+ background-size:100% 100%,100% 320px,max(100%,620px) auto;
+ background-position:top center,top center,center 0;
+ background-repeat:no-repeat;
+}
+body:has(#desk:not([hidden])) main{align-content:start}
+#refresh{
+ padding:0 16px;border:1px solid #ffffff47;border-radius:24px;
+ background:#0b0b10b8;color:var(--text);font-size:13px;
+}
+#refresh:hover{border-color:var(--gold);color:var(--gold)}
+header nav{color:var(--text)}
+header{border-bottom:1px solid var(--line)}
+.grid{align-items:start;gap:clamp(20px,3vw,42px)}
+aside,.card,details{border-radius:16px}
+aside{padding:20px;background:#161619e8;border:1px solid var(--line);min-width:0}
+aside select,aside input,.outline{border-radius:8px}
+aside label{color:var(--gold)}
+#project,form{min-width:0}
+form{grid-template-columns:minmax(0,1fr)}
+.banner{
+ background:linear-gradient(115deg,#242221,#171719 68%);
+ border-color:#f1d4b038;
+}
+@media(max-width:600px){#refresh{padding-inline:11px}}
+.banner h2{font-size:clamp(34px,4vw,54px)}
+.steps{display:flex;padding:0;list-style:none;margin:28px 0 4px;color:#ddd9d4;font-size:13px}
+.steps li{flex:1;min-width:0;position:relative;text-align:center;padding-top:24px}
+.steps li:before,.steps li:after{content:"";position:absolute;top:7px;left:0;right:0;height:2px;background:#ffffff42}
+.steps li:first-child:before{left:50%}
+.steps li:last-child:before{right:50%}
+.steps li:after{right:auto;left:50%;transform:translateX(-50%);top:2px;width:10px;height:10px;background:#252326;border:1px solid #ccc;border-radius:50%}
+.steps .done:before,.steps .done:after,.steps [aria-current]:after{background:var(--gold);border-color:var(--gold)}
+.steps [aria-current]:before{background:linear-gradient(to right,var(--gold) 50%,#ffffff42 50%)}
+.steps [aria-current]:first-child:before{background:#ffffff42}
+.steps [aria-current]:last-child:before{background:var(--gold)}
+.steps [aria-current]{color:var(--gold);font-weight:650}
+.steps [aria-current]:after{box-shadow:0 0 0 5px #f1d4b033}
+.banner .note{border-left:2px solid var(--gold);padding-left:15px;margin-top:26px;color:#faf3ea}
+.delivery>div{flex:1 1 210px}
+.delivery strong{font-size:18px;margin-top:5px}
+.delivery .primary{margin:0}
+@media(max-width:600px){
+ .steps{flex-direction:column;gap:0;margin-top:18px}
+ .steps li{padding:5px 0 5px 27px;text-align:left}
+ .steps li:before{display:none}
+ .steps li:after{left:7px;top:9px}
+ .bar{gap:10px}
+ aside{padding:15px}
 }
