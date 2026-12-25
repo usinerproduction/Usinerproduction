@@ -1228,6 +1228,19 @@ html.us-running{overflow:hidden;scroll-behavior:auto}
 @media(max-height:520px){.us-hud{top:10px}.us-lower{bottom:12px}.us-place{display:none}#us-game #us-touch{bottom:9px}#us-message{top:19%;font-size:11px}#us-help{margin-left:auto}}
 
 #us-level{image-rendering:auto;cursor:grab}
+#us-game[data-mode=walk] #us-level{cursor:crosshair}
+#us-game #us-window:has(.travel-grid){width:min(710px,100%)}
+#us-game .travel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 22px}
+#us-game .travel-box{position:relative;text-align:left;display:grid;gap:7px;min-width:0;padding:13px;border:1px solid #aebccd42;border-radius:10px;background:linear-gradient(130deg,#26343e,#121c25);color:#e6e9ed;cursor:pointer}
+#us-game .travel-box em{font:600 11px var(--mono);letter-spacing:.14em;color:#eac18a}
+#us-game .travel-box strong{font:600 15px/1.2 Inter,Arial;overflow-wrap:anywhere}
+#us-game .travel-box small{font:12px/1.3 Inter,Arial;color:#c1cbd2}
+#us-game .travel-box[data-open=false]:before,#us-game .travel-box[data-open=false]:after{content:'';position:absolute;right:13px;top:17px;width:10px;height:8px;border:1px solid #dcb782;border-radius:2px}
+#us-game .travel-box[data-open=false]:after{right:15px;top:11px;width:6px;height:5px;border-bottom:0;border-radius:6px 6px 0 0}
+#us-game .travel-box[data-open=true]{background:linear-gradient(125deg,#194640,#0d292b);border-color:#6bf1c685}
+#us-game .travel-box[data-open=true] :is(em,small){color:#87f5d6}
+#us-game .travel-box:is(:hover,:focus-visible){border-color:#ffdaa4;box-shadow:inset 0 0 0 1px #ffdaa4}
+@media(max-width:570px){#us-game .travel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #us-level:active{cursor:grabbing}
 #us-game{--edge:max(clamp(18px,3.8vw,64px),env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(calc(env(safe-area-inset-bottom) + 10px),4.4vh)}
 #us-game::after{background:repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 3px)}
@@ -2841,7 +2854,7 @@ let floorCache,moving=false,lastPose='',settled=0;
 function runway(){
  if(!surface)surface=material();
  const {noise}=surface;
- const scale=moving?min(1,(lightMode?388:510)/W,(lightMode?388:510)/H):min(1,1080/W,1260/H),w=round(W*scale),h=round(H*scale);
+ const scale=moving?min(1,(lightMode?410:614)/W,(lightMode?410:614)/H):min(1,1380/W,1380/H),w=round(W*scale),h=round(H*scale);
  const id=[W,H,cam.x,cam.z,cam.y,cam.pitch,cam.yaw].map(v=>round(v*5000)).join(' ');
  if(!floorCache||floorCache.cv.width!==w||floorCache.cv.height!==h){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -2880,7 +2893,7 @@ function runway(){
       const p=((floor(X*7-Z*4)&511)+((floor(Z*7+X*4)&511)<<9))<<2;
       const grit=noise[o+2]*.0045,wet=noise[p+1]*.004;
       const radius=sqrt(X*X+Z*Z),u=Z<0?abs(X+10):99;
-      const edge=min(abs(radius-42.5),u,X>0?abs(Z+10):abs(Z-10),Z>0?abs(X+22):99);
+      const edge=min(abs(radius-circuit),abs(radius-42.5),u,X>0?abs(Z+10):abs(Z-10),Z>0?abs(X+22):99);
       const mud=clamp(2.91-edge*1.1-wet*.9+grit*.6,0,1);
       const track=clamp(1.34-abs(edge-.93)*6+wet*.6,0,1);
       const sheen=max(0,wet*.87+grit*.32-.48);
@@ -3413,7 +3426,7 @@ const doors=[[-10,17,0],[10,17,0],[17,0,PI/2],[8.65,-17,PI],[0,0,0],[-17,0,-PI/2
 const orange='#ff9852',ice='#7bdbfc',paper='#fff2d6',dark='#0b121e',gold='#ffd190';
 const targets=[],dust=Array.from({length:145},()=>[rand()*34-17,rand()*9,rand()*34-17,rand()]);
 function sizeGame(){
- const ratio=min(window.devicePixelRatio||1,2,Math.sqrt(1390000/max(1,game.clientWidth*game.clientHeight)))*quality;
+ const ratio=min(window.devicePixelRatio||1,2,Math.sqrt(1910000/max(1,game.clientWidth*game.clientHeight)))*quality;
  const width=round(game.clientWidth*ratio),height=round(game.clientHeight*ratio);
  if(width===W&&height===H)return;
  W=screen.width=width;H=screen.height=height;
@@ -4495,6 +4508,95 @@ function windBed(){
 }
 // La clairière est continue, du pas de tir à la forêt. Les distances sont en mètres.
 const woods={trees:[],atlas:[],hard:[],posts:[],berms:[],relics:[],loaded:false};
+// Les coffres sont alimentés uniquement par le catalogue voyage publié.
+const worldEdge=96, circuit=77;
+const foldPlace=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const destinations=[
+ ['FR','France','France'],['JP','Japon','Japan'],['IS','Islande','Iceland'],
+ ['MA','Maroc','Morocco'],['VN','Vietnam','Vietnam'],['CA','Canada','Canada'],
+ ['IT','Italie','Italy'],['BR','Brésil','Brazil']
+].map(([code,fr,eng])=>({code,fr,eng,films:[]}));
+for(const p of UsinerFilms.locations){
+ const name=p.place||p.key;
+ let box=destinations.find(d=>[d.fr,d.eng,d.code].some(alias=>foldPlace(alias)===foldPlace(name)));
+ if(!box){
+  box={code:number(destinations.length),fr:name,eng:name,films:[]};
+  destinations.push(box)
+ }
+ box.films.push(...p.films)
+}
+destinations.forEach((box,i)=>{
+ const yaw=TAU*i/destinations.length;
+ Object.assign(box,{yaw,x:sin(yaw)*(circuit+4),z:cos(yaw)*(circuit+4),open:box.films.length>0})
+});
+const boxName=b=>tr(b.fr,b.eng);
+function nearbyBox(){return destinations.find(b=>hypot(eye.x-b.x,eye.z-b.z)<6.7)}
+function arriveAt(b){
+ dismiss();
+ Object.assign(eye,{x:b.x-sin(b.yaw)*5.8,z:b.z-cos(b.yaw)*5.8,y:1.75,yaw:b.yaw,pitch:-.09});
+ near=zone=beacon=-1;change('walk');survey();draw();locationHUD()
+}
+function inspectBox(b){
+ modal(boxName(b),tr('Archives de voyage','Travel archive')+'  /  '+b.code);
+ if(!b.open)addNode('p',tr('Coffre verrouillé. Il s’ouvrira dès la publication du premier film de cette destination.','Locked until the first film from this destination is published.'));
+ for(const movie of b.films)row(movie.title,'▶',tr('Voir','Play'),()=>{
+  modal(movie.title,boxName(b));Films.player(movie,info,!en);
+  control(tr('Retour au coffre','Back to chest'),()=>inspectBox(b),'minor')
+ });
+ control(tr('Rejoindre le coffre','Visit chest'),()=>arriveAt(b));
+ control(tr('Tous les pays','All countries'),showMap,'minor');resume()
+}
+function boxGrid(){
+ const open=destinations.filter(b=>b.open).length;
+ addNode('div',tr('Coffres ouverts','Open chests')+'   '+open+' / '+destinations.length,'overline');
+ const grid=addNode('div','','travel-grid');
+ for(const b of destinations){
+  const btn=addNode('button','','travel-box',grid);btn.type='button';
+  btn.dataset.open=String(b.open);
+  addNode('em',b.code,'',btn);addNode('strong',boxName(b),'',btn);
+  addNode('small',b.open?'▶  '+b.films.length+' film'+(b.films.length>1?'s':''):tr('Verrouillé','Locked'),'',btn);
+  btn.onclick=()=>inspectBox(b)
+ }
+}
+function drawChest(b,index){
+ const {x,z,yaw,open}=b,t=at(x,0,z,yaw),color=open?'#77f1cf':'#f1bc7d';
+ const range=hypot(x-cam.x,z-cam.z),front=(x-cam.x)*sin(yaw)+(z-cam.z)*cos(yaw)>0;
+ if(range>62)return;
+ const side=(cam.x-x)*cos(yaw)-(cam.z-z)*sin(yaw)>0?1:-1;
+ const frontZ=front?-.82:.82;
+ face([t(-1.6,.02,-1.2),t(1.6,.02,-1.2),t(1.6,.02,1.2),t(-1.6,.02,1.2)],'#090e14b0');
+ line(t(0,1.2,.72),t(0,4.2,.72),'#202d35',.09);
+ line(t(0,3.8,.72),t(0,4.2,.72),color,.12);
+ flare(t(0,4.1,.72),color,.62);
+ face([t(side*1.35,0,-.82),t(side*1.35,1.56,-.82),t(side*1.35,1.56,.82),t(side*1.35,0,.82)],'#14202b');
+ clad(t,-1.35,0,2.7,1.56,'#35424a',frontZ);
+ clad(t,-1.23,.14,2.46,1.27,'#111d26',frontZ);
+ for(const a of [-1.12,1.04])clad(t,a,.04,.08,1.48,'#89775e',frontZ);
+ const lift=open?1.13:0,back=open?.49:-.82;
+ if(open){
+  clad(t,-1.35,1.54,2.7,lift,'#273b41',back);
+  clad(t,-1.2,1.65,2.4,.91,'#101c22',back);
+ }
+ face([t(-1.35,1.57,-.82),t(1.35,1.57,-.82),t(1.35,1.57,.82),t(-1.35,1.57,.82)],open?'#142d31':'#46545b');
+ clad(t,-1.35,1.46,2.7,.095,color,frontZ);
+ if(open){
+  glowChest(t(0,1.58),color);
+  if(front)sign(t,0,2.11,1.72,.38,'▶   FILM',color)
+ }else{
+  clad(t,-.21,1.12,.42,.42,'#ba905b',frontZ);
+  clad(t,-.04,1.22,.08,.19,'#192029',frontZ);
+ }
+ const p=point(t(0,1,frontZ));
+ if(!p||p[2]<.3)return;
+ const scale=F/p[2];
+ if(range<28&&p[2]>.85)text(boxName(b).toUpperCase(),p[0],p[1]+.3*scale,.24*scale,'#fff0d6','center','bold','Arial',1.9*scale);
+ if(!idleCapture&&!inMirror&&mode==='walk'&&range<12)targets.unshift([p[0],p[1],1.32*scale,scale,200+index])
+}
+function glowChest(atPoint,color){
+ const p=point(atPoint);
+ if(p&&p[2]>.5)glow(p[0],p[1],2*F/p[2],.82*F/p[2],color,.46)
+}
+
 const relays=[[-14,-38,'A','La lisière','The tree line'],[44,-6,'B','Le dépôt','The depot'],[-32,36,'C','La station','The station']];
 const waypoints=[[-10,-48,.15],[35,-10,1.05],[-25,29,-.74]];
 const lit=new Set();
@@ -4578,7 +4680,7 @@ function barkAtlas(n){
  return variants
 }
 function nearTrack(x,z){
- return min(abs(hypot(x,z)-42.5),z<0?abs(x+10):99,x>0?abs(z+10):99,x<0?abs(z-10):99,z>0?abs(x+22):99)
+ return min(abs(hypot(x,z)-circuit),abs(hypot(x,z)-42.5),z<0?abs(x+10):99,x>0?abs(z+10):99,x<0?abs(z-10):99,z>0?abs(x+22):99)
 }
 function plantWoods(){
  if(woods.loaded)return;
@@ -4603,18 +4705,18 @@ function plantWoods(){
    if(max(abs(x),abs(z))<23||d<3.8||d>8.5||relays.some(([a,b])=>hypot(a-x,b-z)<3.4))continue;
    woods.berms.push([x,z,.5+rnd()*.64,rnd()*PI])
  }
- for(let i=0;i<2700;i++){
-   const x=rnd()*176-88,z=rnd()*176-88;
+ for(let i=0;i<3900;i++){
+   const x=rnd()*228-114,z=rnd()*228-114;
    if(abs(x)<24&&z<32&&z>-24||nearTrack(x,z)<3.54||waypoints.some(([a,b])=>hypot(a-x,b-z)<5.5))continue;
    if(abs(x)<13&&z>27&&z<36||relays.some(([a,b])=>hypot(a-x,b-z)<6))continue;
    if(woods.hard.some(([a,b,u,v])=>abs(a-x)<u+1.4&&abs(b-z)<v+1.4))continue;
    if(x>-14&&x<3&&z<-24&&z>-52)continue;
    const h=7+rnd()*16;
    woods.trees.push([x,z,h, floor(rnd()*5.45),rnd()]);
-   if(abs(x)<67&&abs(z)<67)block(x,z,.14+h*.007,.14+h*.007)
+   if(abs(x)<worldEdge+1&&abs(z)<worldEdge+1)block(x,z,.14+h*.007,.14+h*.007)
  }
  for(let j=0;j<3200;j++){
-   const x=rnd()*142-71,z=rnd()*142-71,d=nearTrack(x,z);
+   const x=rnd()*200-100,z=rnd()*200-100,d=nearTrack(x,z);
    if(abs(x)<17&&z<29&&z>-17||abs(x)<22&&abs(z)<6||abs(x)<6&&abs(z)<22||d<2.1&&rnd()<.93)continue;
    const tuft=rnd()<.54||d<3.5;
    woods.trees.push([x,z,tuft?.12+rnd()*.43:.35+rnd()*1.34,tuft?8:6+floor(rnd()*2),rnd()])
@@ -4624,11 +4726,13 @@ function plantWoods(){
  }
  // Garder le faisceau et les deux points de vue dégagés. La distribution
  // des arbres dans le reste du massif ne change pas.
- const obstructs=(x,z)=>x>31&&x<47.7&&z>-21&&z< -7.3;
+ const obstructs=(x,z)=>(x>31&&x<47.7&&z>-21&&z< -7.3)||destinations.some(b=>abs(b.x-x)<5&&abs(b.z-z)<5);
  woods.trees=woods.trees.filter(([x,z])=>!obstructs(x,z));
  woods.hard=woods.hard.filter(([x,z,w,d])=>w>.34||d>.34||!obstructs(x,z));
  woods.berms=woods.berms.filter(([x,z])=>!obstructs(x,z));
- placeEquipment(block)
+ placeEquipment(block);
+ destinations.forEach(b=>block(b.x,b.z,1.52,1.52));
+ indexObstacles();
 }
 function drawFir(t,d,dx){
  const [x,z,h,n,r]=t,far=n>5,wind=lowMotion||far?0:sin(clock*.65+r*21)*.007;
@@ -4835,6 +4939,7 @@ function landscape(){
  add(-4.82,-38.7,3.3,7);
  add(-14.63,-29,8,8);
  scenery(add);
+ destinations.forEach((b,i)=>add(b.x,b.z,3,10,b,i));
  batch.sort((a,b)=>b[0]-a[0]);
  for(let [d,type,t,q] of batch){
     if(type===0){drawFir(t,d,q);continue}
@@ -4849,6 +4954,7 @@ function landscape(){
     if(type===7)wreck(-4.82,-38.7,-.19);
     if(type===8)checkpoint();
     if(type===9)t(q);
+    if(type===10)drawChest(t,q);
     g.restore()
  }
 }
@@ -5827,11 +5933,24 @@ globeMap.addEventListener('usiner-film',e=>{
  }
 });
 let aim=null,stickId=null,joyX=0,joyY=0,step=0,walkTo=null,idle=0;
+// Pilotage sans bouton, avec zone neutre autour du réticule.
+const fineMouse=matchMedia('(hover:hover)');
+let turn=0,advance=0;
+function releaseMouse(){turn=advance=0}
+function steerMouse(e){
+ const b=screen.getBoundingClientRect();
+ const axis=p=>Math.sign(p)*clamp((abs(p)-.13)/.72,0,1);
+ turn=axis((e.clientX-b.left)*2/b.width-1);
+ advance=axis(1-(e.clientY-b.top)*2/b.height);
+ if(turn||advance)glide=0
+}
+screen.addEventListener('pointerleave',releaseMouse);
+screen.addEventListener('pointercancel',releaseMouse);
 const stick=by('stick'),puck=by('puck'),secondary=by('second'),action=use.querySelector('span'),hudKey=by('zone'),hudName=by('name');
 function resetStick(){
  stickId=null;joyX=joyY=0;puck.style.transform=''
 }
-function clearControls(){strideX=strideZ=0;keys.clear();aim=null;walkTo=null;resetStick()}
+function clearControls(){releaseMouse();strideX=strideZ=0;keys.clear();aim=null;walkTo=null;resetStick()}
 function change(next){
  if(!['armed','launch','flight'].includes(next))silenceGuide();
  if(next==='ready'||next==='armed')Object.assign(look,{x:0,y:0,mx:0,my:0});
@@ -5864,6 +5983,7 @@ function board(){
 }
 function interact(){
  if(mode==='walk'){
+  const chest=nearbyBox();if(chest){inspectBox(chest);return}
   if(!inBase()||walkTo?.index>=10)trailAction();
   else if(near===4)board();
   else if(near>=0)enter(near);
@@ -5884,9 +6004,9 @@ function go(i){
 let strideX=0,strideZ=0;
 function move(dx,dz,dt){
  let n=hypot(dx,dz);if(n<.024)return;
- let v=dt*(keys.has('Shift')?9.5:!inBase()&&(walkTo||hypot(joyX,joyY)>.9)?7.65:5.64);
+ let v=dt*(keys.has('Shift')?9.5:!inBase()&&(walkTo||abs(advance)>.8||hypot(joyX,joyY)>.9)?7.65:5.64);
  const x=eye.x+dx*v/max(1,n),z=eye.z+dz*v/max(1,n);
- if((abs(x)>64.48||abs(z)>64.48)&&clock>trailEdge+3){
+ if((abs(x)>worldEdge+.48||abs(z)>worldEdge+.48)&&clock>trailEdge+3){
     msg(tr('Limite de la forêt. Le plan permet de rejoindre la base.','Forest edge. Use the map to return to base.'),2.7);trailEdge=clock
  }
  const a=eye.x,b=eye.z;
@@ -5897,7 +6017,7 @@ function move(dx,dz,dt){
    if(walkTo.timeout>.55){walkTo=null;msg(tr('Passage bloqué. Choisis un autre point.','Path blocked. Select another point.'),2.1)}
  }
  if(a===eye.x&&b===eye.z)return;
- step+=v*min(n,1)*1.91;
+ step+=hypot(eye.x-a,eye.z-b)*1.91;
  eye.y=1.75+(lowMotion?0:.037*sin(step)-.009*cos(step*2));
  const pace=floor(step/PI);if(footfall!==pace){footfall=pace;splash();tone(103,.082,'sine',.041,0,42);tone(212,.033,'triangle',.012,.025,101)}
 }
@@ -5944,7 +6064,13 @@ function update(dt){
  if(clock>messageUntil&&message.classList.contains('show'))message.classList.remove('show');
  const held=k=>+(keys.has(k));
  let h=joyX+held('right')-held('left'),v=-joyY+held('up')-held('down');
- if(mode==='walk'){glide=max(0,glide-dt);explore(dt,h,v);return}
+ if(mode==='walk'){
+  if(!walkTo&&!aim&&stickId===null){
+   eye.yaw+=turn*dt*(lowMotion?1.12:1.88);
+   if(!h&&!v)v=advance;
+  }
+  glide=max(0,glide-dt);explore(dt,h,v);return
+ }
  h+=held('ArrowRight')-held('ArrowLeft');
  updateHead(dt,h,v);
  if(mode==='ready'||mode==='armed')return;
@@ -5982,12 +6108,13 @@ function locationHUD(){
   else if(near>=0){title=nameOf(near);a=tr('Entrer','Enter');tag=tr('Porte ','Gate ')+number(near)}
   else if(zone!==-1){title=nameOf(zone);a=tr('Approcher','Approach')}
   else a=tr('Plan','Map');
-  help=tr('ZQSD  ·  Marcher     ⟷  Glisser pour regarder','WASD  ·  Move     ⟷  Drag to look')
+  help=fineMouse.matches?tr('Souris · ↑ avancer ↓ reculer ↔ tourner · centre pour arrêter','Mouse · ↑ forward ↓ back ↔ turn · center to stop'):tr('Joystick · Glisser pour regarder','Joystick · Drag to look')
    if(!inBase()||walkTo?.index>=10){
     title=woodlandName();tag=tr('Relais   ·   ','Relays   ·   ')+lit.size+' / 3';
     b=besideCinema()?tr('Projection','Screening'):tr('Vaisseau','Ship');
     a=walkTo?tr('Arrêter','Stop'):beacon>=0?tr('Activer ','Power ')+relays[beacon][2]:guideTarget<0?tr('Vers la base','To base'):tr('Rejoindre ','Follow ')+relays[guideTarget][2]
   }
+  const chest=nearbyBox();if(chest){title=boxName(chest);tag=chest.open?tr('Coffre ouvert','Open chest'):tr('Verrouillé','Locked');a=tr('Examiner','Inspect')}
  }else if(mode==='ready'||mode==='armed'){
   help=tr('Glisser pour regarder autour de soi','Drag to look around');title=tr('Cockpit','Cockpit');tag=tr('Destination  /  Terre','Destination  /  Earth');
   a=mode==='ready'?tr('Démarrer','Start'):tr('Décoller','Lift off');b=tr('Descendre','Disembark')
@@ -6007,7 +6134,7 @@ function locationHUD(){
   if(!flight&&by('aim').style.opacity)by('aim').style.opacity='';
   updateGuide()
 }
-function tap(x,y){
+function tap(x,y,mouseTap=false){
  let target=targets.find(([a,b,w,h])=>abs(a-x)<w&&abs(b-y)<h);
  if(mode==='orbit')return
  if(mode==='ready'||mode==='armed'){interact();return}
@@ -6018,6 +6145,7 @@ function tap(x,y){
  if(mode!=='walk')return;
  if(target){
   let i=target[4];
+  if(i>=200){inspectBox(destinations[i-200]);return}
   if(i>=100){
        const k=i-100;if(lit.has(k))return;
        guideTarget=k;walkTo=null;survey();trailAction();return
@@ -6028,10 +6156,11 @@ function tap(x,y){
   if(near===i)enter(i);else go(i);
   return
  }
+ if(mouseTap){walkTo=null;return}
  const a=(x-Xmid)/F,b=(Ymid-y)/F,c=b*SP+CP,d=b*CP-SP;
  if(d<-.046){
    const f=-eye.y/d;
-   let u=clamp(eye.x+(a*C+c*S)*f,-64,64),v=clamp(eye.z+(-a*S+c*C)*f,-64,64);
+   let u=clamp(eye.x+(a*C+c*S)*f,-worldEdge,worldEdge),v=clamp(eye.z+(-a*S+c*C)*f,-worldEdge,worldEdge);
    if(hypot(u,v)>5)pathTo(u,v)
  }
 }
@@ -6047,11 +6176,18 @@ stick.onpointerdown=e=>{
 stick.onpointermove=e=>{if(stickId===e.pointerId)steer(e)};
 stick.onpointerup=stick.onlostpointercapture=stick.onpointercancel=e=>{if(e.pointerId===stickId)resetStick()};
 screen.addEventListener('pointerdown',e=>{
- if(aim||e.button!==0||!panel.hidden)return;e.preventDefault();screen.focus({preventScroll:true});
+ if(aim||e.button!==0||!panel.hidden)return;e.preventDefault();screen.focus({preventScroll:true});releaseMouse();
  screen.setPointerCapture(e.pointerId);walkTo=null;
  aim={id:e.pointerId,x:e.clientX,y:e.clientY,d:0,stamp:clock}
 });
 screen.addEventListener('pointermove',e=>{
+ if(!aim&&e.pointerType==='mouse'&&panel.hidden&&active){
+  if(mode==='walk'){if(!walkTo)steerMouse(e);return}
+  if(mode==='flight'){
+   spaceX=clamp((e.clientX/game.clientWidth-.5)*1.1,-.55,.55);
+   spaceY=clamp((e.clientY/game.clientHeight-.5)*.92,-.46,.46);idle=0;return
+  }
+ }
  if((mode==='ready'||mode==='armed')&&!aim&&e.pointerType==='mouse'&&panel.hidden){
     look.mx=clamp(e.clientX/game.clientWidth*2-1,-1,1)*.84;
     look.my=clamp(e.clientY/game.clientHeight*2-1,-1,1)*.84
@@ -6068,7 +6204,7 @@ screen.onpointerup=e=>{
  if(aim?.id!==e.pointerId)return;
  const a=aim;aim=null;
  if(a.d<7&&clock-a.stamp<.73){
-  let b=screen.getBoundingClientRect();tap((e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height)
+  let b=screen.getBoundingClientRect();tap((e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height,e.pointerType==="mouse")
  }
 };
 screen.onpointercancel=screen.onlostpointercapture=e=>{if(aim?.id===e.pointerId)aim=null};
@@ -6093,7 +6229,7 @@ game.addEventListener('keydown',e=>{
 });
 game.addEventListener('keyup',e=>keys.delete(key(e)));
 game.addEventListener('cancel',e=>{e.preventDefault();if(panel.hidden)exit();else dismiss()});
-window.addEventListener('blur',clearControls);window.addEventListener('resize',()=>{if(active&&game.clientHeight){sizeGame();locationHUD()}});
+window.addEventListener('blur',clearControls);window.addEventListener('resize',()=>{releaseMouse();if(active&&game.clientHeight){sizeGame();locationHUD()}});
 document.addEventListener('visibilitychange',()=>{prev=performance.now();clearControls();windBed()});
 use.onclick=interact;
 secondary.onclick=()=>{if(mode==='walk'){if(besideCinema())screening();else if(inBase()&&!(walkTo?.index>=10))openTrail(0);else teleport(4)}else if(mode==='ready'||mode==='armed'){place(4);change('walk')}else enter(4)};
@@ -6111,7 +6247,7 @@ function run(ms){
      locationHUD();lastHud=ms;previousMode=mode
    }
    if(mode!=='orbit'&&gameBudget.sample(ms))lightMode=gameBudget.ratio()<1;
-   const idleScene=(mode==='walk'&&!keys.size&&!joyX&&!joyY&&!walkTo&&!aim&&!moving)||mode==='ready'||mode==='armed';
+   const idleScene=(mode==='walk'&&!turn&&!advance&&!keys.size&&!joyX&&!joyY&&!walkTo&&!aim&&!moving)||mode==='ready'||mode==='armed';
    const searching=aim||keys.size||abs(look.x-look.mx)+abs(look.y-look.my)>.005;
    const interval=mode==='orbit'?110:lowMotion?32:idleScene&&!searching&&!glide?30:lightMode&&moving&&mode==='walk'?15:0;
    if(ms-lastRender>=interval){
@@ -6131,14 +6267,14 @@ function open(){
  en=document.documentElement.lang==='en';window.closeMenu?.();
  document.querySelector('#first-reel[open] .ci-skip')?.click();
  game.showModal();document.documentElement.classList.add('us-running');active=true;
- screen.setAttribute('aria-label',tr('Explore l’usine. ZQSD pour marcher, glisser pour regarder, E pour agir, M pour le plan.','Explore the factory. WASD to walk, drag to look, E to interact, M for map.'));
+ screen.setAttribute('aria-label',tr('Explore l’usine. Souris sans clic ou ZQSD pour marcher, E pour agir, M pour le plan.','Explore the factory. Move the mouse or use WASD to walk, E to interact, M for map.'));
  by('exit').querySelector('span').textContent=tr('Quitter','Exit');
- by('map').querySelector('span').textContent=tr('Plan','Map');by('map').setAttribute('aria-label',tr('Plan','Map'));
+ by('map').querySelector('span').textContent=tr('Plan · Pays','Map · Countries');by('map').setAttribute('aria-label',tr('Plan · Pays','Map · Countries'));
  by('back').setAttribute('aria-label',tr('Retour au jeu','Back to game'));
  by('exit').setAttribute('aria-label',tr('Quitter','Exit'));stick.setAttribute('aria-label',tr('Joystick de déplacement','Movement joystick'));
  audioLabel();sizeGame();place(4);change('walk');
- glide=lowMotion?0:1.95;if(trailStart()){openTrail(0)}else draw();
- if(!seen&&!trailStart())msg(tr('Explore la forêt à pied ou monte à bord pour rejoindre la Terre.','Explore the forest on foot or board the ship to reach Earth.'),4.6);
+ glide=lowMotion?0:1.15;if(trailStart()){openTrail(0)}else draw();
+ if(!seen&&!trailStart())msg(fineMouse.matches?tr('Déplace la souris pour marcher. Centre-la pour t’arrêter. Les coffres sont sur le plan.','Move the mouse to walk. Center it to stop. Find chests on the map.'):tr('Explore avec le joystick. Retrouve les coffres dans le plan.','Use the joystick to explore. Find chests on the map.'),5);
  seen=true;screen.focus({preventScroll:true});prev=performance.now();lastRender=-1;loopId=requestAnimationFrame(run)
 }
 
@@ -6217,17 +6353,31 @@ cameraButton.onclick=photoMode;
 // Déplacement manuel et parcours facultatifs. Une grille connecte les clairières.
 const trailStart=()=>new URLSearchParams(location.search).get('forest')==='1';
 let routeField=null;
+const obstacleGrid=new Map();
+function indexObstacles(){
+ obstacleGrid.clear();routeField=null;
+ for(const b of woods.hard){
+  const [x,z,w,h]=b;
+  for(let u=floor((x-w-1)/8);u<=floor((x+w+1)/8);u++){
+   for(let v=floor((z-h-1)/8);v<=floor((z+h+1)/8);v++){
+    const id=u+v*64;
+    if(!obstacleGrid.has(id))obstacleGrid.set(id,[]);
+    obstacleGrid.get(id).push(b)
+   }
+  }
+ }
+}
 function blocked(x,z,clearance=.33){
- if(max(abs(x),abs(z))>64.48||x*x+z*z<4.96**2)return true;
- for(let j=0;j<woods.hard.length;j++){
-    const b=woods.hard[j];
+ if(max(abs(x),abs(z))>worldEdge+.48||x*x+z*z<4.96**2)return true;
+ for(const b of obstacleGrid.get(floor(x/8)+floor(z/8)*64)||[]){
+
     if(abs(x-b[0])<b[2]+clearance&&abs(z-b[1])<b[3]+clearance)return true
  }
  return false
 }
 function pathTo(x,z,index=-1,stop=.72){
- const limit=64,stride=129,area=stride*stride;
- const encode=(x,z)=>clamp(round(x)+limit,0,128)+stride*clamp(round(z)+limit,0,128);
+ const limit=worldEdge,stride=limit*2+1,area=stride*stride;
+ const encode=(x,z)=>clamp(round(x)+limit,0,stride-1)+stride*clamp(round(z)+limit,0,stride-1);
  const xOf=i=>i%stride-limit,zOf=i=>floor(i/stride)-limit;
  if(!routeField){
    routeField=new Uint8Array(area);
@@ -6329,34 +6479,37 @@ function siteChart(){
  const c=cv.getContext('2d');cv.setAttribute('role','img');
  cv.setAttribute('aria-label',tr('Position dans la forêt et emplacements des trois relais','Forest position and the three radio relays'));
  c.fillStyle='#0c191d';c.fillRect(0,0,810,432);
- c.translate(405,216);c.scale(3.35,-3.35);
+ c.translate(405,216);c.scale(2.07,-2.07);
  for(let [x,z,h,n] of woods.trees)if(n<6){
    c.fillStyle=n===5?'#5e767047':'#69917841';c.beginPath();c.arc(x,z,1+h*.091,0,TAU);c.fill()
  }
  c.lineWidth=.2;c.strokeStyle='#acd5b62a';
- for(let i=-120;i<=120;i+=10){c.beginPath();c.moveTo(i,-65);c.lineTo(i,65);c.moveTo(-124,i);c.lineTo(124,i);c.stroke()}
+ for(let i=-120;i<=120;i+=10){c.beginPath();c.moveTo(i,-100);c.lineTo(i,100);c.moveTo(-124,i);c.lineTo(124,i);c.stroke()}
  c.lineWidth=1.6;c.strokeStyle='#dbbe8d81';c.beginPath();c.arc(0,0,42.5,0,TAU);c.stroke();
- for(let [x,z,u,v] of [[-10,-50,-10,-14],[-22,36,-22,10],[-42,10,-10,10],[44,-10,12,-10]]){
+ c.beginPath();c.arc(0,0,circuit,0,TAU);c.stroke();
+ for(let [x,z,u,v] of [[-10,-76,-10,-14],[-22,74,-22,10],[-76,10,-10,10],[76,-10,12,-10]]){
    c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke()
  }
  c.fillStyle='#849391';
  for(let [x,z,w,h] of woods.hard)if(w>1&&h>1)c.fillRect(x-w,z-h,w*2,h*2);
  function mark(x,z,s,col){
-   c.save();c.translate(x,z);c.scale(1,-1);c.beginPath();c.arc(0,0,6,0,TAU);c.fillStyle='#080e14';c.fill();
-   c.strokeStyle=col;c.lineWidth=.6;c.stroke();c.fillStyle=col;c.font='bold 7px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,.4);c.restore()
+   c.save();c.translate(x,z);c.scale(1,-1);c.beginPath();c.arc(0,0,7.3,0,TAU);c.fillStyle='#080e14';c.fill();
+   c.strokeStyle=col;c.lineWidth=.6;c.stroke();c.fillStyle=col;c.font='bold 8px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,.4);c.restore()
  }
  mark(0,0,'U',ice);relays.forEach(([x,z,letter],i)=>mark(x,z,letter,lit.has(i)?'#6af1cb':gold));
+ destinations.forEach(b=>mark(b.x,b.z,b.code,b.open?'#77f1cf':'#f1bc7d'));
  c.save();c.translate(eye.x,eye.z);c.rotate(-eye.yaw);
  c.fillStyle='#fffade44';c.beginPath();c.moveTo(0,0);c.arc(0,0,26,.96,2.18);c.fill();
  c.fillStyle='#fff7e2';c.beginPath();c.moveTo(0,4);c.lineTo(-2.2,-2.2);c.lineTo(0,-1.5);c.lineTo(2.2,-2.2);c.fill();c.restore();
- c.resetTransform();c.font='bold 25px Arial';c.fillStyle='#ece3cf';c.fillText('↑  N',26,44);c.fillText(lit.size+' / 3',707,401);
+ c.resetTransform();c.font='bold 25px Arial';c.fillStyle='#ece3cf';c.fillText('↑  N',26,44);c.fillText(lit.size+' / 3',697,401);
+ boxGrid();
  row(tr('Vaisseau · Globe','Ship · Earth'),'U',tr('Piste','Pad'),()=>teleport(4));
  if(lit.has(1))row(tr('Projection au dépôt','Depot screening'),'▶','→',screening);
  relays.forEach(([x,z,letter,a,b],i)=>row(tr(a,b),letter,lit.has(i)?'✓':round(hypot(eye.x-x,eye.z-z))+' m   →',()=>openTrail(i)))
 }
 function showMap(){
- modal(tr('La base','The base'),tr('Forêt   /   Trajets rapides','Forest   /   Fast travel'));
- addNode('p',tr('Rallume les relais A, B et C pour réveiller les deux tours. Choisis un lieu pour le rejoindre.','Power up A, B and C to light up the towers. Choose a destination to travel there.'));
+ modal(tr('Plan de la base','Base map'),tr('Forêt   /   Archives de voyage','Forest   /   Travel archive'));
+ addNode('p',tr('Suis la piste extérieure ou choisis un pays. Les coffres verts contiennent les films publiés. Active les relais A, B et C pour éclairer les tours.','Follow the outer trail or choose a country. Green chests hold published films. Power up A, B and C to light the towers.'));
  siteChart();
  rooms.forEach((s,i)=>{if(i!==4)row(nameOf(i),number(i),(visited.has(i)?'✓   ':'')+(i===zone?tr('Ici','Here'):'→'),()=>teleport(i))});
  control(tr('Accès direct au globe','Open Earth directly'),()=>{dismiss();if(mode==='orbit'){globeMode(mode)}else change('orbit')});
@@ -6381,7 +6534,7 @@ function enter(i){
    if(contact)row(contact.textContent.trim(),'↗','E-MAIL',null,contact.href);
    resume();return
  }
- if(i===4){films.forEach((f,j)=>row(f.title,'▶',tr('Voir','Play'),()=>travel(j)));resume();return}
+ if(i===4){boxGrid();films.forEach((f,j)=>row(f.title,'▶',tr('Voir','Play'),()=>travel(j)));resume();return}
  const items=Array.from(room.querySelectorAll('.portfolio-item'));
  for(const item of items){
    const label=item.querySelector('.portfolio-name')?.textContent.trim();if(!label)continue;
