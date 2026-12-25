@@ -210,3 +210,10 @@ form{grid-template-columns:minmax(0,1fr)}
 #arrival .timeline i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
 #arrival button{border-radius:24px;padding-inline:18px}
 @media(max-width:350px){.return{font-size:12px;gap:3px}#replay{padding-inline:8px}}
+
+.cover .ambient{
+ position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at 29% 56%,#ffb15830,transparent 28%),
+            radial-gradient(ellipse at 84% 38%,#ffda9226,transparent 31%);
+}
+@media(prefers-reduced-motion:reduce){.cover .ambient{display:none}}

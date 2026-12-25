@@ -276,7 +276,7 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
  const {width:w,height:h}=canvas;
  const k=progress;
  // Départ à dix mètres du porche, arrêt à l'intérieur, face au comptoir.
- const move=smooth(-.04,.91,k);
+ const move=smooth(-.11,.91,k);
  const camera=mix(-10.8,3.8,move);
  const eye=1.55,near=camera+.16;
  const centre=width*.5,horizon=height*mix(.68,.53,smooth(.04,.64,k));
@@ -390,7 +390,10 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
  glow(3.43,0,8.36,.74,.15,'#080706dc');
  face(tree,2.96,1.56,8.36,.89,1.56);
  // La lumière monte doucement à l’arrivée au comptoir.
- c.save();c.globalAlpha=smooth(.56,1,k);
+ c.save();c.globalAlpha=smooth(.32,.89,k);
+ const drift=smooth(.24,.96,k);
+ glow(-1.85+drift*.64,2.95,9.96,1.56,2.5,'#ffb35a28');
+ glow(2.15-drift*.54,1.82,9.96,1.4,1.86,'#ffc07923');
  glow(0,3.8,9.95,2.4,1.9,'#ffbd6a35');
  c.restore();
  // Suspension en laiton et verre opalin.
@@ -427,21 +430,6 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
  block(-2.16,.959,7.76,4.32,.014,.29,brass,brass,'#634629');
  block(-2.16,.973,7.76,4.32,.073,.29,gradient(c,0,Y(1.046,8.05),0,Y(1.046,7.76),'#574537','#af9072'),'#453a32','#231e19');
  glow(-1.37,1.05,7.91,.73,.067,'#ffb76285');
- // Médaillon de laiton en forme de bobine, posé sur la façade du comptoir.
- const badgeX=X(0,7.79),badgeY=Y(.54,7.79),r=.193*scale(7.79);
- const gold=gradient(c,badgeX-r,badgeY-r,badgeX+r,badgeY+r,'#8e5a36','#ffe4a8','#956338','#eac694');
- oval(c,badgeX,badgeY+.06*r,r*1.06,r*1.06,'#100d0baa');
- oval(c,badgeX,badgeY,r,r,gold);
- oval(c,badgeX,badgeY,r*.94,r*.94,'#211d1a');
- oval(c,badgeX,badgeY,r*.87,r*.87,gold);
- for(let i=0;i<5;i++){
-  const angle=i*2*Math.PI/5-Math.PI/2-1.6*(1-smooth(.39,.91,k));
-  const x=badgeX+Math.cos(angle)*r*.55,y=badgeY+Math.sin(angle)*r*.55;
-  oval(c,x,y+r*.027,r*.219,r*.219,'#ffedc5');
-  oval(c,x,y,r*.218,r*.218,'#241e1a');
- }
- oval(c,badgeX,badgeY,r*.12,r*.12,'#271e19');
- oval(c,badgeX,badgeY,r*.055,r*.055,gold);
  // Deux livres et un objectif de cinéma posé verticalement.
  glow(-.59,1.046,7.8,.46,.042,'#080606ed');
  block(-.87,1.046,7.79,.54,.052,.23,'#936947','#77422c','#331e14');
@@ -532,17 +520,29 @@ function welcome(){
  const skip=modal.querySelector('button'),progress=modal.querySelector('.timeline i');
  const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const auto=new URL(location.href).searchParams.get('motion')!=='0';
+ // Lueur indépendante du canvas pour éviter de redessiner le hall au repos.
+ const light=cover.querySelector('.ambient');
  const logo=document.querySelector('header img'),room=new Image();
  room.src='atelier.webp';
  let assets,frame,timer,running=false,pending=auto&&!reduced.matches;
  let stillReady=false,screen,box,inline=false,dirty=true;
  let idleTimer,idleFrame,nextSide=-1;
+ let glowAnimation;
+ if(auto&&light?.animate){
+  glowAnimation=light.animate([
+   {opacity:.18,transform:'translateX(-3%)'},
+   {opacity:.78,transform:'translateX(3%)'}
+  ],{duration:7900,direction:'alternate',easing:'ease-in-out',iterations:Infinity});
+  glowAnimation.pause();
+ }
  function pausePassages(){
+  glowAnimation?.pause();
   clearTimeout(idleTimer);cancelAnimationFrame(idleFrame);
  }
  function schedulePassage(){
   pausePassages();
   if(!auto||reduced.matches||running||!visible())return;
+  glowAnimation?.play();
   idleTimer=setTimeout(()=>{
    if(!visible()||running)return;
    const side=nextSide;
@@ -689,7 +689,7 @@ function welcome(){
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',e=>{if(e.persisted){pending=auto&&!reduced.matches;refresh()}});
-  reduced.addEventListener?.('change',()=>{if(reduced.matches){pending=false;dirty=true;finish()}});
+  reduced.addEventListener?.('change',()=>{if(reduced.matches){pending=false;dirty=true;finish()}else refresh()});
   refresh();
  }catch{stop()}
 }
