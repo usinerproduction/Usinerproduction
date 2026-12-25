@@ -2652,7 +2652,8 @@ const by=id=>document.getElementById('us-'+id),start=by('start'),game=by('game')
 const panel=by('overlay'),info=by('info'),win=by('window'),use=by('use'),message=by('message');
 const markImg=document.querySelector('.hero-logo-img'),source=document.querySelector('#first-reel video');
 const lowMotion=!window.usinerMotion.enabled();
-const rooms=Array.from(document.querySelectorAll('.portfolio-category[data-category]'));
+const rooms=Array.from(document.querySelectorAll('.portfolio-category[data-category]')).filter(room=>room.dataset.category!=='courtes');
+const shortsRoom=document.getElementById('courtes');
 const keys=new Set,visited=new Set;
 let en=false,active=false,loopId=0,zone=-1,near=-1,prev=0;
 let messageUntil=0,heard=false,audioCtx=null,lastDraw='',seen=false;
@@ -4572,6 +4573,14 @@ function drawChest(b,index){
  clad(t,-1.35,0,2.7,1.56,'#35424a',frontZ);
  clad(t,-1.23,.14,2.46,1.27,'#111d26',frontZ);
  for(const a of [-1.12,1.04])clad(t,a,.04,.08,1.48,'#89775e',frontZ);
+ if(range<30){
+  for(const a of [-1.12,1.04]){
+   for(const h of [.12,.42,1.22,1.36])clad(t,a+.014,h,.051,.041,'#dfceac',frontZ);
+   clad(t,a+.09,.08,.028,1.34,'#080f14',frontZ)
+  }
+  for(const h of [.21,.27,.33])for(const x of [-.94,.55])clad(t,x,h,.39,.025,'#40535b',frontZ);
+  for(const x of [-1.34,1.06])for(const h of [.03,1.32])clad(t,x,h,.28,.13,'#56616a',frontZ);
+ }
  const lift=open?1.13:0,back=open?.49:-.82;
  if(open){
   clad(t,-1.35,1.54,2.7,lift,'#273b41',back);
@@ -4583,6 +4592,8 @@ function drawChest(b,index){
   glowChest(t(0,1.58),color);
   if(front)sign(t,0,2.11,1.72,.38,'▶   FILM',color)
  }else{
+  clad(t,-.15,1.51,.3,.22,'#ddc799',frontZ);
+  clad(t,-.09,1.51,.18,.16,'#202838',frontZ);
   clad(t,-.21,1.12,.42,.42,'#ba905b',frontZ);
   clad(t,-.04,1.22,.08,.19,'#192029',frontZ);
  }
@@ -6512,12 +6523,13 @@ function showMap(){
  addNode('p',tr('Suis la piste extérieure ou choisis un pays. Les coffres verts contiennent les films publiés. Active les relais A, B et C pour éclairer les tours.','Follow the outer trail or choose a country. Green chests hold published films. Power up A, B and C to light the towers.'));
  siteChart();
  rooms.forEach((s,i)=>{if(i!==4)row(nameOf(i),number(i),(visited.has(i)?'✓   ':'')+(i===zone?tr('Ici','Here'):'→'),()=>teleport(i))});
+ if(shortsRoom&&!shortsRoom.hidden)row(tr('Vidéos courtes','Short films'),'▶',tr('Portfolio ↗','Portfolio ↗'),()=>siteRoom(-1));
  control(tr('Accès direct au globe','Open Earth directly'),()=>{dismiss();if(mode==='orbit'){globeMode(mode)}else change('orbit')});
  resume()
 }
 function siteRoom(i){
  exit(false);
- const section=rooms[i];
+ const section=i===-1?shortsRoom:rooms[i];
  if(section.classList.contains('filter-hidden'))document.querySelector('[data-filter="all"]')?.click();
  section.classList.remove('filter-hidden');section.classList.add('visible');
  section.querySelectorAll('.portfolio-item').forEach(el=>el.classList.add('revealed'));
@@ -6528,7 +6540,7 @@ function enter(i){
  let room=rooms[i];visited.add(i);save();tone(163,.27,'triangle',.046);tone(247,.38,'sine',.04,.082);
  modal(nameOf(i),tr('Bâtiment ','Studio ')+number(i)+'   /   06');
  const service=document.querySelector('[data-i18n="svc-'+room.dataset.category+'-desc"]');
- addNode('p',(service||room.querySelector('.portfolio-cat-desc')).textContent.trim());
+ const desc=service||room.querySelector('.portfolio-cat-desc');if(desc)addNode('p',desc.textContent.trim());
  if(room.hidden){
    const contact=document.querySelector('[data-email="'+room.dataset.category+'"]');
    if(contact)row(contact.textContent.trim(),'↗','E-MAIL',null,contact.href);
