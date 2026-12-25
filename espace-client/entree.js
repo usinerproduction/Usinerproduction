@@ -65,6 +65,15 @@ function materials(logo,room,compact=false){
    rect(c,edge,0,4,h,'#ffdaa2');
    halo(c,edge,390,80,745,'#ffb65766');
   }
+  // Baies latérales en verre fumé, encastrées dans les panneaux de noyer.
+  for(const x of [300,1270]){
+   rect(c,x-4,328,238,592,'#110f0d');
+   rect(c,x,333,230,587,gradient(c,x,333,x,920,'#30241f','#ac7a49','#71543a','#302724'));
+   halo(c,x+114,421,152,328,'#ffd89958');
+   rect(c,x+14,340,202,3,'#ffdea6');
+   rect(c,x,888,230,32,'#201e1c');
+   rect(c,x,885,230,2,'#deaa72');
+  }
   letters(c,900,420,452);
  });
  const front=surface(2400,1440,(c,w,h)=>{
@@ -194,7 +203,63 @@ function clap(c,x,y,unit,k){
  c.restore();
 }
 
-function draw(canvas,assets,progress,width,height,doorOpening){
+function passer(c,x,y,scale,t,reverse){
+ const phase=t*Math.PI*2;
+ const bob=2*Math.cos(phase*2);
+ c.save();c.translate(x,y);c.scale((reverse?-1:1)*scale/100,scale/100);
+ oval(c,0,-1,42,4,'#08060665');
+ const coat=reverse?'#514135':'#222328',light=reverse?'#715139':'#464444';
+ function shape(points,color){
+  c.beginPath();c.moveTo(...points[0]);
+  for(const p of points.slice(1))c.lineTo(...p);
+  c.closePath();c.fillStyle=color;c.fill();
+ }
+ function segment(x,y,X,Y,r,R,color){
+  const a=Math.atan2(Y-y,X-x),u=Math.sin(a),v=-Math.cos(a);
+  shape([[x+r*u,y+r*v],[X+R*u,Y+R*v],[X-R*u,Y-R*v],[x-r*u,y-r*v]],color);
+  oval(c,x,y,r,r,color);oval(c,X,Y,R,R,color);
+ }
+ function leg(offset,color){
+  const f=(t+offset)%1;
+  const swing=clamp(2*f-1);
+  const foot=32.5-130*f+130*smooth(0,1,swing);
+  const ankle=-7-13*Math.sin(Math.PI*swing);
+  const hip=-89+bob,dy=ankle-hip,d=Math.hypot(foot,dy);
+  const bend=Math.sqrt(Math.max(0,45*45-d*d/4))/d;
+  const kneeX=foot/2+dy*bend,kneeY=(ankle+hip)/2-foot*bend;
+  segment(0,hip,kneeX,kneeY,11,7.6,color);
+  segment(kneeX,kneeY,foot,ankle,7.6,5.6,color);
+  oval(c,foot+5,ankle+3,12,4,'#141212');
+  rect(c,foot-6,ankle+5,22,1.4,'#594e41');
+ }
+ function arm(sign,tone){
+  const a=sign*.41*Math.cos(phase),X=32*Math.sin(a),Y=-134+32*Math.cos(a);
+  const hand=X+29*Math.sin(a+.28),wrist=Y+29*Math.cos(a+.28);
+  segment(0,-134,X,Y,8,6,tone);
+  segment(X,Y,hand,wrist,6,4.2,tone);
+  segment(hand,wrist+3,hand+2,wrist+10,3.8,3,'#362824');
+ }
+ leg(0,'#131216');leg(.5,'#262428');
+ c.translate(0,bob);
+ arm(1,'#181619');
+ segment(3,-152,1,-139,6,7,'#291e1a');
+ oval(c,4,-159,10,13,'#231c1b');
+ shape([[11,-164],[16,-156],[14,-155],[13,-149],[7,-148],[5,-160]],'#382921');
+ oval(c,1,-164,11,8,'#1b1716');
+ if(reverse){
+  oval(c,-10,-163,7,7,'#211b18');
+  oval(c,-5,-155,6,13,'#241d19');
+ }
+ shape([[-14,-82],[-11,-108],[-12,-133],[-8,-142],[2,-146],[10,-141],[16,-123],[13,-106],[15,-82]],
+  gradient(c,-14,0,16,0,'#161417',coat,light,coat));
+ shape([[-9,-141],[-5,-147],[8,-143],[13,-135],[3,-140]],light);
+ shape([[13,-108],[-5,-102],[13,-105]],'#15131670');
+ shape([[13,-100],[-7,-94],[13,-97]],'#15131653');
+ arm(-1,gradient(c,-10,0,10,0,'#1b191a',coat,light,coat));
+ c.restore();
+}
+
+function draw(canvas,assets,progress,width,height,doorOpening,visitor){
 
  const c=canvas.getContext('2d',{alpha:false});
  const {wall,front,glass,desk,tree,grain}=assets;
@@ -259,31 +324,51 @@ function draw(canvas,assets,progress,width,height,doorOpening){
   }
   c.restore();
  }
- rect(c,0,0,w,h,'#101318');
- // Plafond et murs latéraux, avec lignes de fuite et jeux de lumière rasante.
- rect(c,0,0,w,horizon,gradient(c,0,0,0,horizon,'#0e0e10','#302620'));
- floor(0,10,width,true);
- for(const sign of [-1,1]){
-  const x=4.5*sign;
-  side(gradient(c,0,0,0,height,'#161416','#514238','#150e0b'),x,0,4.6,0,10);
-  for(let i=0;i<64;i++){
-   const z=10-i*.16;
-   if(z<=near)break;
-   side('#120d0c77',x,0,4.6,z-.052,z);
-   side('#ecb36d28',x,0,4.6,z-.059,z-.052);
-  }
-  side('#fac783',x,.08,.102,0,10);
-  side('#140e0b',x,4.25,4.6,0,10);
-  side('#ffdb9a',x,4.25,4.29,0,10);
-  level('#ffc27018',4.6,sign*3.1,x,0,10);
-  level('#ffddab',4.6,sign*3.8,sign*3.84,0,10);
-  level('#080708',4.6,sign*1.72,sign*1.83,0,10);
-  for(let z=9.6;z>near;z-=1.76){
-   spot(sign*1.775,4.58,z,.056,'#fffada');
-   glow(sign*1.775,4.58,z,.5,.15,'#ffbf6080');
+ if(!visitor){
+  rect(c,0,0,w,h,'#101318');
+  // Plafond et murs latéraux, avec lignes de fuite et jeux de lumière rasante.
+  rect(c,0,0,w,horizon,gradient(c,0,0,0,horizon,'#0e0e10','#302620'));
+  floor(0,10,width,true);
+  for(const sign of [-1,1]){
+   const x=4.5*sign;
+   side(gradient(c,0,0,0,height,'#161416','#514238','#150e0b'),x,0,4.6,0,10);
+   for(let i=0;i<64;i++){
+    const z=10-i*.16;
+    if(z<=near)break;
+    side('#120d0c77',x,0,4.6,z-.052,z);
+    side('#ecb36d28',x,0,4.6,z-.059,z-.052);
+   }
+   side('#fac783',x,.08,.102,0,10);
+   side('#140e0b',x,4.25,4.6,0,10);
+   side('#ffdb9a',x,4.25,4.29,0,10);
+   level('#ffc27018',4.6,sign*3.1,x,0,10);
+   level('#ffddab',4.6,sign*3.8,sign*3.84,0,10);
+   level('#080708',4.6,sign*1.72,sign*1.83,0,10);
+   for(let z=9.6;z>near;z-=1.76){
+    spot(sign*1.775,4.58,z,.056,'#fffada');
+    glow(sign*1.775,4.58,z,.5,.15,'#ffbf6080');
+   }
   }
  }
  face(wall,-4.5,4.6,10,9,4.6);
+ // La marche se fait derrière les baies, avant le dessin des plantes et du comptoir.
+ for(const side of [-1,1]){
+  if(visitor&&visitor.side!==side)continue;
+  const right=side===1, size=right ? .94 : 1.03;
+  const time=visitor ? visitor.time : k*4.14-(right?2.16:1.55);
+  const u=time*(right?1.06:.97);
+  const position=3.55-1.30*size*u;
+  const x=X(right?1.85:-3,10),y=Y(2.93,10),s=scale(10);
+  c.save();
+  c.beginPath();c.rect(x,y,1.15*s,2.77*s);c.clip();
+  if(u>=0&&position>1.3){
+   passer(c,X(side*position,10),Y(.17,10),size*s,u,right);
+  }
+  rect(c,x,y,1.15*s,2.77*s,gradient(c,x,y,x+1.15*s,y,'#17161980','#dbb17a24','#150f0e70'));
+  rect(c,x+.12*s,y,.035*s,2.77*s,'#ffffff0d');
+  rect(c,x+.19*s,y,.006*s,2.77*s,'#ffffff22');
+  c.restore();
+ }
  // Reflets, contacts et ombres portées sur les dalles.
  glow(0,0,8.48,3.6,.29,'#090605dd');
  glow(0,0,7.37,2.4,.51,'#fdb96647');
@@ -377,10 +462,45 @@ async function welcome(){
  room.src='atelier.webp';
  let assets,frame,timer,running=false,pending=auto&&!reduced.matches;
  let screen,box,inline=false,dirty=true;
+ let idleTimer,idleFrame,nextSide=-1;
+ function pausePassages(){
+  clearTimeout(idleTimer);cancelAnimationFrame(idleFrame);
+ }
+ function schedulePassage(){
+  pausePassages();
+  if(!auto||reduced.matches||running||!visible())return;
+  idleTimer=setTimeout(()=>{
+   if(!visible()||running)return;
+   const side=nextSide;
+   nextSide=-side;
+   const w=still.width,h=still.height;
+   const s=Math.min(h*1.06,w*.65)/6.2;
+   const c=still.getContext('2d');
+   let start,last=-Infinity;
+   function step(now){
+    if(!visible()||running||reduced.matches)return;
+    start??=now;
+    const time=(now-start)/1000;
+    if(now-last>=36||time>=1.9){
+     last=now;
+     // Seule la baie concernée est repeinte, avec ses occlusions au premier plan.
+     c.save();
+     try{
+      c.beginPath();c.rect(w/2+(side<0?-3:1.85)*s-2,h*.53-.55*s-2,1.15*s+4,2*s+4);c.clip();
+      draw(still,assets,1,w,h,undefined,{side,time});
+     }finally{c.restore()}
+    }
+    if(time<1.9)idleFrame=requestAnimationFrame(step);
+    else schedulePassage();
+   }
+   idleFrame=requestAnimationFrame(step);
+  },nextSide===-1?5800:8700);
+ }
  function visible(){
   return !document.hidden&&cover.offsetWidth>0&&cover.getBoundingClientRect().bottom>0;
  }
  function stop(){
+  pausePassages();
   clearTimeout(timer);
   cancelAnimationFrame(frame);
   running=false;
@@ -402,9 +522,11 @@ async function welcome(){
   const redraw=inline||dirty;
   stop();
   if(redraw&&assets&&visible())measure();
+  schedulePassage();
  }
  function begin(){
   if(!assets||running||!visible())return;
+  pausePassages();
   pending=false;
   inline=!modal.showModal;
   if(!inline){
@@ -450,7 +572,7 @@ async function welcome(){
   if(!visible()){stop();return}
   if(!assets||running)return;
   if(pending&&!reduced.matches&&!document.activeElement?.matches?.('input,textarea,select'))begin();
-  else{pending=false;measure()}
+  else{pending=false;measure();schedulePassage()}
  }
  skip.onclick=finish;
  modal.addEventListener('cancel',finish);
@@ -463,11 +585,15 @@ async function welcome(){
    const next=cover.getBoundingClientRect();
    if(next.width!==box?.width||next.height!==box?.height)refresh();
   }).observe(cover);
+  if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+   if(!entry.isIntersecting)pausePassages();
+   else if(!running)refresh();
+  }).observe(cover);
   window.addEventListener('resize',refresh);
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',e=>{if(e.persisted){pending=auto&&!reduced.matches;refresh()}});
-  reduced.addEventListener?.('change',()=>{if(reduced.matches){pending=false;finish()}});
+  reduced.addEventListener?.('change',()=>{if(reduced.matches){pending=false;dirty=true;finish()}});
   refresh();
  }catch{stop()}
 }
