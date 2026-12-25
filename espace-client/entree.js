@@ -45,12 +45,12 @@ function materials(logo,room,compact=false){
   rect(c,0,0,w,h,c.createPattern(grain,'repeat'));c.restore();
  }
  function letters(c,x,y,width){
-  if(!logo.naturalWidth)return;
+  if(logo.complete===false||!logo.naturalWidth)return;
   c.save();c.shadowColor='#ffe6bcaa';c.shadowBlur=14;
   c.drawImage(logo,120,123,424,140,x-width/2,y-width*.165,width,width*.33);
   c.restore();
  }
- const wall=surface(1800,920,(c,w,h)=>{
+ function paintWall(c,w,h){
   if(room)c.drawImage(room,0,0,w,h);
   else rect(c,0,0,w,h,gradient(c,0,0,0,h,'#684d34','#332b27','#141314'));
   // Deux panneaux de noyer encadrent la pierre et masquent les postes de montage.
@@ -75,7 +75,8 @@ function materials(logo,room,compact=false){
    rect(c,x,885,230,2,'#deaa72');
   }
   letters(c,900,420,452);
- });
+ }
+ const wall=surface(1800,920,paintWall);
  const front=surface(2400,1440,(c,w,h)=>{
   // Façade vitrée au crépuscule. La travée centrale est ouverte sur le hall.
   rect(c,0,0,w,h,gradient(c,0,0,0,920,'#233342','#18212a','#111315'));
@@ -172,7 +173,13 @@ function materials(logo,room,compact=false){
   rect(c,112,481,130,131,gradient(c,112,0,242,0,'#121212','#413932','#211e1a','#0d0e0f'));
   oval(c,177,481,65,6,'#151410');oval(c,177,611,65,6,'#10100f');
  });
- return {wall,front,glass,desk,tree,grain};
+ // Les textures peuvent arriver après la première image du travelling.
+ function updateImage(img){
+  if(img===logo)letters(front.getContext('2d'),1200,996,355);
+  else room=img;
+  paintWall(wall.getContext('2d'),1800,920);
+ }
+ return {wall,front,glass,desk,tree,grain,updateImage};
 }
 
 // Accessoire posé sur le comptoir, en centimètres depuis la charnière.
@@ -420,6 +427,21 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
  block(-2.16,.959,7.76,4.32,.014,.29,brass,brass,'#634629');
  block(-2.16,.973,7.76,4.32,.073,.29,gradient(c,0,Y(1.046,8.05),0,Y(1.046,7.76),'#574537','#af9072'),'#453a32','#231e19');
  glow(-1.37,1.05,7.91,.73,.067,'#ffb76285');
+ // Médaillon de laiton en forme de bobine, posé sur la façade du comptoir.
+ const badgeX=X(0,7.79),badgeY=Y(.54,7.79),r=.193*scale(7.79);
+ const gold=gradient(c,badgeX-r,badgeY-r,badgeX+r,badgeY+r,'#8e5a36','#ffe4a8','#956338','#eac694');
+ oval(c,badgeX,badgeY+.06*r,r*1.06,r*1.06,'#100d0baa');
+ oval(c,badgeX,badgeY,r,r,gold);
+ oval(c,badgeX,badgeY,r*.94,r*.94,'#211d1a');
+ oval(c,badgeX,badgeY,r*.87,r*.87,gold);
+ for(let i=0;i<5;i++){
+  const angle=i*2*Math.PI/5-Math.PI/2-1.6*(1-smooth(.39,.91,k));
+  const x=badgeX+Math.cos(angle)*r*.55,y=badgeY+Math.sin(angle)*r*.55;
+  oval(c,x,y+r*.027,r*.219,r*.219,'#ffedc5');
+  oval(c,x,y,r*.218,r*.218,'#241e1a');
+ }
+ oval(c,badgeX,badgeY,r*.12,r*.12,'#271e19');
+ oval(c,badgeX,badgeY,r*.055,r*.055,gold);
  // Deux livres et un objectif de cinéma posé verticalement.
  glow(-.59,1.046,7.8,.46,.042,'#080606ed');
  block(-.87,1.046,7.79,.54,.052,.23,'#936947','#77422c','#331e14');
@@ -445,7 +467,7 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
  glow(0,.044,7.99,2.49,.082,'#ffc07369');
  if(camera<0){
   floor(near,0,width,false);
-  const open=doorOpening??smooth(.245,.55,k);
+  const open=doorOpening??smooth(.19,.53,k);
   const s=scale(0);
   // Deux vantaux fixes et deux mobiles qui coulissent derrière les montants.
   if(camera<-.14){
@@ -472,6 +494,20 @@ function draw(canvas,assets,progress,width,height,doorOpening,visitor,landing){
     spot(x,3.22,-.45,.05,'#fff4d2');glow(x,3.22,-.45,.43,.22,'#ffb1548a');
    }
   }
+  // Balises encastrées. La lumière se propage de la caméra vers le seuil.
+  for(let i=0;i<8;i++){
+   const z=-.55-i*.84;
+   if(z<=near)continue;
+   const onset=(7-i)*.024;
+   c.save();c.globalAlpha=.16+.84*smooth(onset,onset+.085,k);
+   for(const sign of [-1,1]){
+    const x=sign*1.21;
+    level('#201c19',.004,x-.045,x+.045,z-.24,z+.24);
+    level('#ffe0a6',.008,x-.019,x+.019,z-.20,z+.20);
+    glow(x,.012,z,.22,.11,'#ffb44c91');
+   }
+   c.restore();
+  }
   for(let z=-2.75;z>near;z-=2.7)for(const sign of [-1,1]){
    const x=3.52*sign,s=scale(z);
    glow(x,0,z,.62,.18,'#fdb45b6b');
@@ -490,7 +526,7 @@ function fit(canvas,bounds,limit){
  const ratio=Math.min(window.devicePixelRatio || 1,2,Math.sqrt(limit/(bounds.width*bounds.height)));
  canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);
 }
-async function welcome(){
+function welcome(){
  const modal=document.getElementById('arrival'),replay=document.getElementById('replay');
  const movie=modal.querySelector('canvas'),cover=document.querySelector('.cover'),still=cover.querySelector('canvas');
  const skip=modal.querySelector('button'),progress=modal.querySelector('.timeline i');
@@ -499,7 +535,7 @@ async function welcome(){
  const logo=document.querySelector('header img'),room=new Image();
  room.src='atelier.webp';
  let assets,frame,timer,running=false,pending=auto&&!reduced.matches;
- let screen,box,inline=false,dirty=true;
+ let stillReady=false,screen,box,inline=false,dirty=true;
  let idleTimer,idleFrame,nextSide=-1;
  function pausePassages(){
   clearTimeout(idleTimer);cancelAnimationFrame(idleFrame);
@@ -549,15 +585,16 @@ async function welcome(){
   box=cover.getBoundingClientRect();
   if(!box.width||!box.height)return;
   fit(still,box,mobile.matches?330000:1200000);
-  draw(still,assets,1,still.width,still.height);
+  if(!running||inline)draw(still,assets,1,still.width,still.height);
   if(modal.open){
    screen=modal.getBoundingClientRect();
    fit(movie,screen,mobile.matches?480000:1050000);
   }
   dirty=false;
+  stillReady=!running||inline;
  }
  function finish(){
-  const redraw=inline||dirty;
+  const redraw=inline||dirty||!stillReady;
   stop();
   if(redraw&&assets&&visible())measure();
   schedulePassage();
@@ -585,7 +622,11 @@ async function welcome(){
     const t=clamp((now-start)/4450);
     if(t===1){finish();return}
     // Le clap et le travelling se terminent avant le raccord au cadre fixe.
-    const k=clamp((t-.035)/.765);
+    const k=clamp(t/.8);
+    if(!stillReady&&t>=.7){
+     draw(still,assets,1,still.width,still.height);
+     stillReady=true;
+    }
     const reveal=inline?0:smooth(.8,.975,t);
     const W=target.width,H=target.height;
     if(inline)draw(target,assets,k,W,H);
@@ -624,8 +665,16 @@ async function welcome(){
  skip.onclick=finish;
  modal.addEventListener('cancel',finish);
  try{
-  await Promise.all([logo,room].map(img=>img.decode?.().catch(()=>{})));
-  assets=materials(logo,room.naturalWidth?room:null,mobile.matches);
+  const ready=img=>img.complete!==false&&img.naturalWidth>0;
+  assets=materials(logo,ready(room)?room:null,mobile.matches);
+  for(const img of [logo,room]){
+   if(ready(img))continue;
+   img.addEventListener?.('load',()=>{
+    assets.updateImage(img);
+    if(running)dirty=true;
+    else refresh();
+   },{once:true});
+  }
   replay.hidden=false;
   replay.onclick=()=>{window.scrollTo(0,0);begin()};
   if(window.ResizeObserver)new ResizeObserver(()=>{
