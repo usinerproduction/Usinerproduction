@@ -2783,24 +2783,22 @@ function burst(hz,end,len,volume,q=.8,attack=.006,delay=0){
 }
 function tread(metal=false){
  const ratio=.93+.14*Math.random(),hard=metal||inBase();
- burst(176*ratio,62,.19,.32,1.1);
- burst(hard?1320:2860,hard?385:920,hard?.098:.24,hard?.066:.091,.53,.012,.018);
- if(metal){tone(386*ratio,.139,'sine',.014,0,354);burst(560,413,.25,.13,4)}
+ burst(161*ratio,61,.132,metal?.158:.115,1.1);
+ burst(hard?1320:2860,hard?385:920,hard?.098:.24,hard?.026:.038,.53,.012,.018);
+ if(metal)burst(478*ratio,257,.195,.054,3)
 }
 function hatchAudio(t,dt){
  const hit=k=>t>=k&&t-dt<k;
- if(hit(.74)||hit(2.69)||hit(5.28)){
+ if(hit(.74)||hit(2.69)||hit(5.04)){
   burst(1520,435,.094,.19,1);burst(182,46,.45,.39,1.7,.009,.021);
   tone(94,.22,'sine',.041,.018,39)
  }
  if(hit(1.02))burst(4890,740,.74,.12,.6,.046);
- if(hit(1.28)||hit(4.35)){
+ if(hit(1.28)||hit(4.1)){
    burst(415,171,1.39,.16,2,.26);burst(84,202,1.31,.24,1.3,.32);
    tone(63,1.16,'sine',.038,0,99)
  }
- const start=-4.44-1.42*clamp(H/W-1,0,1.3);
- const stepAt=v=>Math.floor(7*clamp((mix(start,3.29,ramp(v,2.68,5.89))+2.94)/2.89,0,1));
- if(stepAt(t)>stepAt(t-dt))tread(true)
+ for(const instant of [3.41,3.98,4.55,5.17,6.1,6.75,7.4,8.05])if(hit(instant))tread(true)
 }
 
 // Les trois prises stéréo partagent un seul décodage. La boucle est fondue au montage.
@@ -3523,7 +3521,32 @@ let W,H,F,C,S,CP,SP,Ymid,Xmid,cam,clock=0,mode='walk',phase=0,quality=1;
 const hatchYaw=heading-PI/2;
 const hatchBase=at(0,0,0,heading)(2.16,0,-3.18);
 const lockAt=at(hatchBase[0],0,hatchBase[2],hatchYaw);
-const boardingTime=9.35;
+const boardingTime=9.35,insideAt=5.4;
+// Le seuil, l'allée et le siège restent dans le repère longitudinal de la coque.
+const seatForward=(.025-.018)*unitSize,seatHeight=3.04;
+function pilotPose(){
+ const aboard=mode==='boarding',t=phase;
+ const walk=aboard?ramp(t,5.91,8.83):1,seat=aboard?ramp(t,8.18,boardingTime):1;
+ const walking=aboard?ramp(t,5.42,6.12)*(1-ramp(t,8.02,8.7)):0;
+ const sway=lowMotion?0:walking;
+ const cycle=(t-6.1)*PI/.65;
+ const turn=aboard?PI*.5*(1-ramp(t,5.42,6.72)):0;
+ const x=aboard?.615*(1-ramp(t,5.4,6.28))+.018*sway*sin(cycle):-.046*look.x;
+ const y=aboard?.36*ramp(t,5.44,7.28)-.06*(1-walk)-.36*seat-.012*sway*cos(cycle*2):0;
+ const z=aboard?(seatForward+3.18)*(1-walk):look.y*.05;
+ const yaw=aboard?-turn:look.x*(W/H<.94?.59:.77);
+ const pitch=aboard&&seat<1?-.038*(1-seat)-.078*walking-.095*sin(PI*seat):-.68*look.y;
+ return {x,y,z,yaw,pitch,seat}
+}
+function cabinView(p,lift=0,altitude=0,tilt=0,shake=0){
+ const [x,y,z]=at(0,seatHeight,0,heading)(p.x+shake,p.y+altitude+shake*3,seatForward-p.z+16*lift);
+ return {x,y,z,yaw:heading+p.yaw+shake,pitch:p.pitch+tilt+shake}
+}
+function throughGlass(){
+ const oldF=F;
+ F=H/(2*Math.tan((W/H<.94?88:75)*PI/360));
+ try{yard()}finally{F=oldF}
+}
 function hatchState(p){
  const fold=ramp(p,.16,.9),pack=ramp(p,.92,2.13);
  return {fold,pack,slide:1-ramp(p,2.14,3.22),unseal:1-ramp(p,3.22,3.46),release:1-ramp(p,3.47,3.69)}
@@ -3568,7 +3591,7 @@ function airlock(){
  if(depth<.05&&!activeDoor)return;
  if(!activeDoor&&(depth>34||abs((cam.x-hatchBase[0])*cos(hatchYaw)-(cam.z-hatchBase[2])*sin(hatchYaw))>depth*1.6))return;
  const release=closing?motion.release:ramp(time,.73,1.02),unseal=closing?motion.unseal:ramp(time,1,1.28);
- const slide=closing?motion.slide:ramp(time,1.27,2.71),innerSlide=ramp(time,4.35,5.29);
+ const slide=closing?motion.slide:ramp(time,1.27,2.71),innerSlide=ramp(time,4.1,5.03);
  const metal=(a,b,...colors)=>{
   const left=point(a),right=point(b);
   return left&&right?gradient(left[0],left[1],right[0],right[1],...colors):colors[1]
@@ -3597,18 +3620,18 @@ function airlock(){
   }
   // Les cadres successifs, les parois et les rampes défilent à des profondeurs différentes.
   // Seconde cloison, éclairée depuis le poste de pilotage.
-  face(shape(1.6,1.06,3.1,.28,4.35),'#172531');
-  clad(t,-.83,1.42,1.66,2.28,metal(t(0,3.7,4.34),t(0,1.42,4.34),'#819fac','#273a4e','#0f202c','#030811'),4.34);
+  face(shape(1.6,1.06,3.1,.28,1.59),'#172531');
+  clad(t,-.83,1.42,1.66,2.28,metal(t(0,3.7,1.58),t(0,1.42,1.58),'#819fac','#273a4e','#0f202c','#030811'),1.58);
   for(const side of [-1,1]){
     const x=(side<0?-1.07:0)+side*innerSlide;
-    clad(t,x,1.37,1.07,2.55,'#1d2c37',4.31);
-    clad(t,x+.047,1.51,.976,2.17,'#35424a',4.3);
-    for(let i=0;i<4;i++)clad(t,x+.08,1.66+i*.115,.91,.047,'#101922',4.29);
-    clad(t,x+.12,2.48,.83,.69,'#0c1820',4.29);
-    clad(t,x+.164,2.54,.742,.574,'#304b5c',4.28);
-    clad(t,x+(side<0?1.01:.036),1.6,.021,1.91,time>4.24?'#9df4d4':'#ffc17b',4.28)
+    clad(t,x,1.37,1.07,2.55,'#1d2c37',1.55);
+    clad(t,x+.047,1.51,.976,2.17,'#35424a',1.54);
+    for(let i=0;i<4;i++)clad(t,x+.08,1.66+i*.115,.91,.047,'#101922',1.53);
+    clad(t,x+.12,2.48,.83,.69,'#0c1820',1.53);
+    clad(t,x+.164,2.54,.742,.574,'#304b5c',1.52);
+    clad(t,x+(side<0?1.01:.036),1.6,.021,1.91,time>4.24?'#9df4d4':'#ffc17b',1.52)
   }
-  for(let j=5;j>=0;j--){
+  for(let j=1;j>=0;j--){
    const z=j*.72;
    const a=shape(.94,1.38,2.44,.22,z),b=shape(.94,1.38,2.44,.22,z+.72);
    for(let i=0;i<8;i++){
@@ -3675,26 +3698,32 @@ function airlock(){
  for(const s of [-1,1])flare(t(s*.97,3.67,-.1),col,.38,.5)
 }
 function boardCamera(){
- if(phase>=5.4){
-   cam={x:.17,y:2.33,z:1.04,yaw:0,pitch:.111};yard();
-   showCabin(0,ramp(phase,5.4,5.68));
-   const shade=1-ramp(phase,5.4,5.68);if(shade)screenRect(0,0,W,H,'rgba(2,5,10,'+shade+')');return
+ if(phase>=insideAt){
+   cam=cabinView(pilotPose());throughGlass();
+   showCabin(0);
+   return
  }
  const time=phase,narrow=clamp(H/W-1,0,1.3);
- const align=ramp(time,0,1.91),enter=ramp(time,2.68,5.89);
- const start=-4.44-1.42*narrow;
- const z=mix(mix(-8.14-2*narrow,start,align),3.29,enter);
- const stairs=clamp((z+2.94)/2.89,0,1),step=stairs*7*PI;
- const u=-3.21*(1-align)+sin(step)*.021;
- const eyeHeight=1.59+stairs*1.39-.024*sin(step)**2;
+ const align=ramp(time,0,1.91),start=-4.44-1.42*narrow;
+ const enter=clamp((time-2.67)/(insideAt-2.67),0,1);
+ // Accélération à l'approche puis allure régulière dans l'escalier.
+ const travel=enter*enter*(2-enter);
+ const z=mix(mix(-8.14-2*narrow,start,align),1.545,travel);
+ const stairs=clamp((z+2.94)/2.89,0,1),step=stairs*3.5*PI;
+ const u=-3.21*(1-align)+sin(step)*.012*sin(PI*stairs);
+ const eyeHeight=1.59+stairs*1.39-.013*sin(step)**2*sin(PI*stairs);
  const [x,y,d]=lockAt(u,eyeHeight,z);
  cam={x,y,z:d,yaw:hatchYaw+atan2(-u,max(.1,-z)),pitch:.16-.24*ramp(time,2.44,4.22)+.04*ramp(time,4.26,5.57)};
  if(z<-.15)yard();
  else {lens();screenRect(0,0,W,H,'#050a10')}
  airlock();
- if(time>2.65){g.save();g.globalAlpha=ramp(time,2.65,3);suitView(true);g.restore()}
- const black=max(1-ramp(time,0,.24),ramp(time,5.2,5.4));
+ const black=1-ramp(time,0,.24);
  if(black)screenRect(0,0,W,H,'rgba(2,5,10,'+black+')')
+ // L'intérieur apparaît entre les vantaux avant le franchissement du seuil.
+ if(time>4.91){
+   const blend=ramp(time,5.02,insideAt);
+   showCabin(0,blend)
+ }
 }
 
 const eye={x:0,y:1.75,z:-11,yaw:0,pitch:.071};
@@ -4003,7 +4032,7 @@ function ground(){
 let stormSeed=771;
 function weatherRandom(){stormSeed=(Math.imul(1664525,stormSeed)+1013904223)>>>0;return stormSeed/4294967296}
 const rainField=Array.from({length:930},()=>[weatherRandom()*34-17,weatherRandom()*34-17,weatherRandom(),weatherRandom()]);
-let glide=0,footfall=0,throttle=0;
+let lastTread=-10,glide=0,footfall=0,throttle=0;
 let idleCapture=false,lightMode=false;
 function hangarCamera(){
  if(lowMotion||glide<=0)return eye
@@ -5569,10 +5598,10 @@ const elevation=.417,tiltCos=cos(elevation),tiltSin=sin(elevation);
 function baseSkyPoint(x,y,z,r){
  const along=15.4-z,up=y*tiltCos+along*tiltSin,away=along*tiltCos-y*tiltSin;
  if(up<=0)return null;
- const forward=away*C+x*S,d=forward*CP+up*SP;
+ const skyYaw=cam.yaw-heading,forward=away*cos(skyYaw)+x*sin(skyYaw),d=forward*CP+up*SP;
  if(d<=.01)return null;
  const scale=F/d;
- return [Xmid+(x*C-away*S)*scale,Ymid-(up*CP-forward*SP)*scale,r*scale,up/hypot(x,y,along)]
+ return [Xmid+(x*cos(skyYaw)-away*sin(skyYaw))*scale,Ymid-(up*CP-forward*SP)*scale,r*scale,up/hypot(x,y,along)]
 }
 function panorama(){
  const k=mode==='land'?1-phase:mode==='launch'?phase:0;
@@ -5851,27 +5880,6 @@ function makeBridge(T){
   }
   const bay=new T.Group();flush(bay);bay.name='cabin';shell.add(bay);parts=fixed
  }
- function pilotGrip(s,dx,narrow){
-  const leather=0x323d46,palm=0x171f25;
-  const x=dx+s*.026,z=-.568;
-  cushion(leather,x,-.401,z,.072,.089,.057);
-  for(let j=0;j<4;j++){
-    const y=-.362-j*.027;
-    cushion(palm,x+s*.051,y,z-.038,.029,.016,.049);
-    cushion(leather,x+s*.035,y,z-.083,.042,.016,.024);
-    cushion(0x53616b,x+s*.048,y,z-.013,.022,.014,.028)
-  }
-  rail(leather,[x-s*.028,-.417,z+.019],[x-s*.059,-.352,z+.011],.023);
-  cushion(palm,x-s*.045,-.346,z+.016,.031,.023,.021);
-  const a=[x,-.436,-.531],b=[x-s*.093,-.57,-.135];
-  rail(0x354858,a,b,.084);
-  const along=t=>a.map((v,i)=>mix(v,b[i],t));
-  rail(black,along(.04),along(.24),.09);
-  rail(copper,along(.15),along(.205),.092);
-  rail(nickel,along(.23),along(.244),.091);
-  for(let j=0;j<3;j++)rail(graphite,along(.4+.093*j),along(.43+.093*j),.086)
- }
-
  function assemble(narrow){
    for(const c of shell.children.slice()){c.traverse(node=>node.geometry?.dispose());shell.remove(c)}
    grips.length=0;passengerBay(narrow);
@@ -6000,24 +6008,17 @@ function makeBridge(T){
      rail(carbon,[dx,-.318,-.538],[dx,-.318,-.534],.009);
      const joint=new T.Group();joint.position.set(...handle(0));flush(joint);
      for(const child of joint.children)child.position.copy(joint.position).negate();
-     const glove=new T.Group();pilotGrip(s,dx,narrow);flush(glove);
-     glove.position.copy(joint.position).negate();glove.name='glove';joint.add(glove);
      shell.add(joint);grips.push(joint);parts=fixed
    }
    flush();
-   const legs=new T.Group();legs.name='legs';
+   // Deux pédales sur leur support, sans modèle de personnage.
    for(const s of [-1,1]){
     const x=s*(narrow?.13:.186);
-    rail(0x243849,[x,-.65,.18],[x,-.56,-.39],.118);
-    cushion(graphite,x,-.56,-.39,.116,.118,.123);
-    rail(0x304355,[x,-.59,-.399],[x,-1.017,-.486],.082);
-    rail(black,[x,-.93,-.479],[x,-1.07,-.49],.093);
-    box(graphite,x,-1.05,-.56,.166,.142,.27,.036);
-    box(black,x,-1.126,-.56,.175,.038,.286,.009);
-    box(steelBlue,x,-1.089,-.693,.194,.188,.041,.009,[-.3,0,0]);
-    for(let i=0;i<4;i++)box(nickel,x,-.977,-.547-i*.023,.113,.009,.009)
+    rail(black,[x,-1.12,-.66],[x,-.889,-.648],.035);
+    box(steelBlue,x,-.875,-.645,.163,.147,.045,.009,[-.3,0,0]);
+    for(let i=0;i<5;i++)box(nickel,x,-.932+i*.022,-.61-i*.007,.131,.006,.008)
    }
-   flush(legs);shell.add(legs);boxCache.clear()
+   flush();boxCache.clear()
  }
  const sun=new T.DirectionalLight(0xffe6c6,1.3);
  sun.position.set(1.7,2.1,-.38);scene.add(sun);
@@ -6073,7 +6074,7 @@ function makeBridge(T){
      line(768+s*12,150,768,163,orange,5);
    }
    txt('ALT',537,92,24);txt(pad(height,3),537,138,50,'#fff5d5');txt('KM',537,188,23);
-   txt('CAP',995,92,24,cold,'right');txt(pad((360+bank*110+look.x*8)%360,3),995,138,47,'#fff5d5','right');txt('DEG',995,188,23,cold,'right');
+   txt('CAP',995,92,24,cold,'right');txt(pad((360+heading*180/PI+bank*110)%360,3),995,138,47,'#fff5d5','right');txt('DEG',995,188,23,cold,'right');
    const cx=1161,cy=143;
    for(let j=1;j<=4;j++)circle(cx,cy,j*23,0,TAU,faint,1.6);
    for(let j=0;j<12;j++){
@@ -6103,29 +6104,17 @@ function makeBridge(T){
      renderer.setSize(round(W*scale),round(H*scale),false);
      eyeCam.aspect=aspect;eyeCam.fov=narrow?88:75;eyeCam.updateProjectionMatrix();
      shell.scale.x=narrow?clamp(aspect/.58,.62,1.56):aspect/1.76;
-     shell.scale.y=narrow?1.32:1
+     shell.scale.y=1
    }
    surface.style.opacity=opacity;surface.hidden=opacity<.005;
    if(surface.hidden)return;
    const d=lowMotion?0:1,tilt=d*(.024*drive+.082*travel);
-   eyeCam.position.set(-look.x*.046+.004*sin(clock*1.4)*d+.094*dock,
-      .007*d*sin(clock*1.14)+.058*dock+amp*.34*sin(clock*49)-tilt*.6,
-      .046-.20*dock+tilt+.066*look.y);
-   eyeCam.rotation.set(-look.y*.79+.049*dock+amp*.35*cos(clock*54),-look.x*(narrow?.59:.77)-.18*dock,
-       bank*.147+amp*sin(clock*32)-look.x*.024,'YXZ');
-   const aboard=mode==='boarding',seated=aboard?ramp(phase,8.11,9.33):1;
-   if(aboard){
-    const walk=ramp(phase,5.39,8.97),rise=sin(phase*TAU*2);
-    eyeCam.position.set((.31+.041*sin(phase*TAU))*(1-walk),(.413+.022*rise)*(1-seated),mix(3.76,.046,walk));
-    eyeCam.rotation.set(-.164*(1-seated),.33*(1-ramp(phase,5.45,6.76))-.154*sin(PI*walk),.008*rise*(1-seated),'YXZ')
-   }
-   const bay=shell.getObjectByName('cabin');bay.visible=aboard||abs(look.x)>.27||look.y>.29;
-   overhead.intensity=bay.visible?3.13:0;
-   shell.getObjectByName('legs').visible=seated>.62;
-   for(const joint of grips){
-    const hand=joint.getObjectByName('glove');hand.visible=seated>.53;
-    hand.position.y=-joint.position.y-.57*(1-ramp(seated,.54,1))
-   }
+   const aboard=mode==='boarding',pose=pilotPose();
+   eyeCam.position.set(pose.x,pose.y+amp*.19*sin(clock*49)-tilt*.6,.046+pose.z+tilt);
+   eyeCam.rotation.set(pose.pitch+amp*.24*cos(clock*54),-pose.yaw,
+       bank*.147+amp*sin(clock*32),'YXZ');
+   const bay=shell.getObjectByName('cabin');bay.visible=true;
+   overhead.intensity=2.28+.85*(1-pose.seat);
    const flash=sin(PI*ramp(k,.34,.81));
    const air=mode==='flight',pitchInput=air?axes[1]*.134:0;
    grips[0].rotation.x=drive*.21+travel*.135-pitchInput*.27;
@@ -6162,7 +6151,7 @@ function showCabin(k,opacity=1){
    try{bridge.paint(k,opacity)}
    catch(e){bridge.release();bridge=false;console.warn('Cabine de secours',e.message)}
  }
- if(!bridge){cockpitFallback();suitView(false,true);return}
+ if(!bridge){if(mode!=='boarding'||phase>=insideAt){g.save();g.globalAlpha*=opacity*(mode==='boarding'?ramp(phase,6.42,8.94):1);cockpitFallback();g.restore()}return}
  if(mode==='flight'||mode==='boarding')return;
  // Collimateur projeté sur la vitre du pilote.
  const m=min(W,H),ink='#b3f3f5b0',r=m*.024;
@@ -6185,14 +6174,13 @@ function departure(){
  const t=lowMotion?0:clock,launch=sin(PI*k),dock=0;
  const shake=lowMotion?0:(mode==='armed'?.00092:.0051*launch)*(.69*sin(t*47)+.47*sin(t*79));
  const roll=lowMotion?0:.045*launch*sin(k*6.28);
- const lift=ramp(k,.062,.77),sky=ramp(k,.405,.687),lookUp=.111+.269*ramp(k,0,.3)+.179*lift;
- cam={x:.17+shake-.27*dock-2.85*lift,y:2.33+.36*dock+164*Math.pow(max(0,k-.039),2.35)+shake*3,
-   z:1.04+16*lift-1.42*dock,yaw:shake+.08*dock+.35*look.x+.086*launch,pitch:lookUp+shake-.088*dock-.219*look.y};
+ const lift=ramp(k,.135,.77),sky=ramp(k,.405,.687),lookUp=.269*ramp(k,.08,.36)+.148*lift;
+ cam=cabinView(pilotPose(),lift,164*Math.pow(max(0,k-.039),2.35),lookUp,shake);
  const m=min(W,H);
  if(sky<1){
    g.save();
    if(roll){g.translate(Xmid,Ymid);g.rotate(roll);g.scale(1+abs(roll)*2,1+abs(roll)*2);g.translate(-Xmid,-Ymid)}
-   yard();
+   throughGlass();
    if(launch>.005){
      for(let j=0;j<18;j++){
        const a=j*7.31;
@@ -6344,100 +6332,11 @@ function drawFlight(){
  scuffGlass(.64*(1-close));g.translate(bank*.026*m,surge*m*(.008+.0019*sin(clock*34)));
  showCabin(1,1-close);g.restore()
 }
-// Repère de marche en mètres, centré entre les deux yeux.
-let stridePower=0,localDX=0,localDZ=1,lastStep=0;
-function suitView(onSteps=false,seated=false){
- if(inMirror||idleCapture||(!onSteps&&!seated&&glide>.25))return;
- const pitch=seated?-.09:cam.pitch;
- if(pitch>.43)return;
- const cp=cos(pitch),sp=sin(pitch),f=mix(min(F,H*.88),F,ramp(-pitch,.62,1.28));
- const walking=onSteps?ramp(phase,2.7,3.55)*(1-ramp(phase,4.76,5.25)):stridePower;
- const swing=lowMotion?0:walking,cycle=onSteps?(phase-3.49)*PI/.173:step;
- const low=ramp(-pitch,.28,1.31);
- const projectBody=([x,y,z])=>{
-  const d=max(.085,z*cp+y*sp);
-  return [Xmid+x*f/d,Ymid-(y*cp-z*sp)*f/d,f/d]
- };
- function tube(a,b,ra,rb,light,base,shade,cap=true){
-  const A=projectBody(a),B=projectBody(b);
-  const x=B[0]-A[0],y=B[1]-A[1],len=max(.0001,hypot(x,y));
-  const l=-y/len,m=x/len,r=ra*A[2],q=rb*B[2];
-  const fill=gradient(A[0]-r*l,A[1]-r*m,A[0]+r*l,A[1]+r*m,shade,base,light,base,shade);
-  poly([[A[0]+r*l,A[1]+r*m],[B[0]+q*l,B[1]+q*m],[B[0]-q*l,B[1]-q*m],[A[0]-r*l,A[1]-r*m]],fill);
-  if(cap)oval(B[0],B[1],q,q,fill)
- }
- const fabric=['#526579','#283847','#101820'],rubber=['#35414a','#192126','#080e15'],trim=['#da8753','#985030','#512818'];
- function part(a,b,t){return a.map((n,i)=>mix(n,b[i],t))}
- function band(a,b,lo,hi,r,p){tube(part(a,b,lo),part(a,b,hi),r,r,p[0],p[1],p[2],false)}
- g.save();g.globalAlpha*=1-ramp(pitch,.22,.43);
- if(!seated&&pitch<-.45){
-  for(const s of [-1,1]){
-   const u=cycle+(s<0?PI:0),sweep=cos(u)*swing,raise=max(0,-sin(u))*swing;
-   const side=s*.156+localDX*sweep*.075,z=-.014+localDZ*sweep*.206;
-   const y=-eye.y+.09+raise*.136;
-   const hip=[s*.129,-.74,-.55],knee=[s*.152+localDX*sweep*.06,-1.19+raise*.084,z*.77-.113+raise*.07],ankle=[side,y+.084,z];
-   const toe=[side+s*.031,y-.014,z+.193],heel=[side,y,z-.067];
-   const shadow=projectBody([side,-eye.y,z+.055]);
-   oval(shadow[0],shadow[1],shadow[2]*.109,shadow[2]*.165,'#05080c66');
-   const boot=(x,d,h)=>projectBody([side+x+s*.13*d,y+h,z+d]);
-   const shell=(scale,step,c)=>{
-    const rim=[[-.064,-.096],[.059,-.096],[.079,.06],[.082,.175],[.068,.235],[.041,.266],[-.046,.266],[-.075,.23],[-.084,.15]];
-    poly(rim.map(([u,v])=>boot(u*scale,v*scale,step)),c,'#0c1016',1)
-   };
-   const tip=boot(0,.27,0),base=boot(0,-.08,0),l=boot(-.08,.12,0),r=boot(.08,.12,0);
-   shell(1.055,-.05,'#060b10');shell(1,.01,gradient(l[0],l[1],r[0],r[1],'#111821','#434d54','#28323a','#131920'));
-   poly([boot(-.077,.167,.022),boot(.077,.167,.022),boot(.065,.225,.02),boot(.036,.257,.01),boot(-.041,.257,.01),boot(-.068,.223,.02)],gradient(...tip.slice(0,2),...base.slice(0,2),'#475560','#151c26','#060a14'));
-   for(let j=0;j<4;j++){
-    const d=.068+j*.024;
-    for(const dir of [-1,1]){
-     const p=boot(.041*dir,d,.06),q=boot(-.041*dir,d+.027,.058);
-     oval(p[0],p[1],.008*p[2],.008*p[2],'#99968a');
-     path([p,q],'#0c1116',.011*p[2]);path([p,q],'#85847d',.004*p[2])
-    }
-   }
-   tube(ankle,knee,.078,.099,...fabric);band(ankle,knee,.04,.16,.085,rubber);
-   band(ankle,knee,.18,.21,.084,trim);
-   tube(knee,hip,.103,.119,...fabric);
-   band(knee,hip,.022,.21,.104,rubber);band(knee,hip,.24,.254,.105,trim);
-   band(knee,hip,.41,.53,.112,rubber);
-   band(knee,hip,.445,.459,.113,['#a6afb1','#72777b','#323840']);
-   for(let j=0;j<5;j++)band(knee,hip,.034+.03*j,.046+.03*j,.106,fabric)
-  }
- }
- for(const s of [-1,1]){
-  const sway=-s*cos(cycle)*swing,breath=lowMotion?0:.006*sin(clock*1.78);
-  const shoulder=s*min(.264,W/f*.211);
-  const pos=seated?[s*W/f*.191,-.286,.56]:[shoulder*(1+.11*low),mix(-.207,-.69,low)+breath+.047*sway,.498+.094*sway-.419*low];
-  const elbow=[s*.267,-.47-.068*low,.17-.629*low],wrist=[pos[0]+s*.036,pos[1]-.071,pos[2]-.098];
-  const rel=(a,b,c)=>[pos[0]+s*a,pos[1]+b,pos[2]+c];
-  const finger=(j,u)=>rel((.039-j*.025)*(1+.24*u)+.019*u,.03+.009*j+.079*u-.04*u*u,.018+.003*j+u*[.058,.075,.084,.079][j]);
-  tube(elbow,wrist,.089,.059,...fabric);
-  band(elbow,wrist,.63,.667,.074,trim);band(elbow,wrist,.74,.98,.068,rubber);
-  band(elbow,wrist,.81,.827,.069,['#d8dcdb','#92968e','#545b5c']);
-  tube(wrist,rel(0,.026,.004),.053,.052,...rubber);
-  for(let j=0;j<4;j++){
-   const a=finger(j,0),b=finger(j,.56),c=finger(j,1),r=.0118+j*.00047;
-   tube(a,b,r+.002,r,...fabric);tube(b,c,r,r*.94,...rubber);
-   band(a,b,.15,.41,r+.003,rubber)
-  }
-  tube(rel(.003,-.012,-.043),rel(.004,.042,.022),.049,.045,...fabric);
-  for(let j=0;j<4;j++)tube(rel(.034-j*.022,.003+j*.011,-.014),rel(.031-j*.022,.026+j*.01,.013),.009,.01,...rubber);
-  tube(rel(-.027,-.007,-.039),rel(-.058,.009,-.003),.025,.021,...fabric);
-  tube(rel(-.058,.009,-.003),rel(-.051,.023,.046),.021,.016,...rubber);
-  band(wrist,pos,.12,.18,.056,trim);
-  for(let i=0;i<3;i++)band(wrist,pos,.24+i*.063,.268+i*.063,.052,rubber);
-  const a=projectBody(rel(-.033,.013,-.012)),b=projectBody(rel(.016,-.008,-.031));
-  path([a,b],'#62727c',.003*a[2])
-
- }
- g.restore()
-}
-
 function draw(){
  targets.length=0;
  if(mode==='boarding'){boardCamera();return}
  if(mode==='ignition'){startCamera();return}
- if(mode==='walk'){cam=hangarCamera();yard();suitView();routeHUD()}
+ if(mode==='walk'){cam=hangarCamera();yard();routeHUD()}
  else if(mode==='flight'||mode==='orbit')drawFlight();
  else {
   departure()
@@ -6558,7 +6457,7 @@ let turn=0,advance=0,yawSpeed=0;
 function releaseMouse(){yawSpeed=turn=advance=0}
 function steerMouse(e){
  const b=screen.getBoundingClientRect();
- const axis=p=>Math.sign(p)*clamp((abs(p)-.13)/.72,0,1);
+ const axis=p=>Math.sign(p)*clamp((abs(p)-.13)/.68,0,1)**.78;
  turn=axis((e.clientX-b.left)*2/b.width-1);
  advance=axis(1-(e.clientY-b.top)*2/b.height);
 
@@ -6579,7 +6478,7 @@ function change(next){
  if(next!=='orbit')globeMap.course=null;
  if(next==='walk')planned=null;
  if(!['armed','launch','flight'].includes(next))silenceGuide();
- if(next==='ready'||next==='armed')Object.assign(look,{x:0,y:0,mx:0,my:0});
+ if(next==='boarding'||next==='ready'||next==='armed')Object.assign(look,{x:0,y:0,mx:0,my:0});
  if(bridge)bridge.surface.hidden=!['ready','armed','launch','flight','land'].includes(next);
  clearControls();glide=0;message.classList.remove('show');message.textContent='';mode=next;
  cameraButton.hidden=next!=='walk'&&next!=='ignition';
@@ -6631,7 +6530,7 @@ function go(i){
 let strideX=0,strideZ=0;
 function move(dx,dz,dt){
  let n=hypot(dx,dz);if(n<.024)return;
- let v=dt*(keys.has('Shift')?9.5:!inBase()&&(walkTo||abs(advance)>.8||hypot(joyX,joyY)>.9)?7.65:5.64);
+ let v=dt*(keys.has('Shift')?10.3:!inBase()&&(walkTo||abs(advance)>.8||hypot(joyX,joyY)>.9)?8.35:6.65);
  const x=eye.x+dx*v/max(1,n),z=eye.z+dz*v/max(1,n);
  if((abs(x)>worldEdge+.48||abs(z)>worldEdge+.48)&&clock>trailEdge+3){
     msg(tr('Limite de la forêt. Le plan permet de rejoindre la base.','Forest edge. Use the map to return to base.'),2.7);trailEdge=clock
@@ -6645,12 +6544,17 @@ function move(dx,dz,dt){
  }
  if(a===eye.x&&b===eye.z)return;
  const travel=hypot(eye.x-a,eye.z-b);
- const scale=1/max(.00001,travel);lastStep=clock;
- localDX=((eye.x-a)*cos(eye.yaw)-(eye.z-b)*sin(eye.yaw))*scale;
- localDZ=((eye.x-a)*sin(eye.yaw)+(eye.z-b)*cos(eye.yaw))*scale;
- step+=min(travel*3.94,dt*12.7);
- eye.y=1.75+(lowMotion?0:.013*sin(step)-.003*cos(step*2));
- const pace=floor(step/PI);if(footfall!==pace){footfall=pace;splash();tread()}
+ const speed=travel/max(dt,.001);
+ const sprint=keys.has('Shift');
+ // Émission uniquement après déplacement effectif. Pas de rattrapage après une pause.
+ const interval=sprint?.342:.514;
+ step+=PI*min(travel/(sprint?2.36:1.55),dt/interval);
+ eye.y=1.75+(lowMotion?0:.007*sin(step)-.0018*cos(step*2));
+ const pace=floor(step/PI);
+ if(pace!==footfall){
+   footfall=pace;
+   if(speed>.28&&clock-lastTread>=interval-.012){lastTread=clock;splash();tread()}
+ }
 }
 function explore(dt,h,v){
  if(keys.has('ArrowLeft')||keys.has('ArrowRight')){eye.yaw+=dt*1.95*(keys.has('ArrowRight')-keys.has('ArrowLeft'));walkTo=null}
@@ -6702,7 +6606,6 @@ function update(dt){
    if(!h&&!v)v=advance;
   }
   glide=max(0,glide-dt*(walkTo||aim||keys.size||joyX||joyY||turn||advance?2:1));explore(dt,h,v);
-  stridePower=mix(stridePower,clock-lastStep<.045?1:0,1-Math.exp(-dt*13));
   if(keys.has('PageDown')||keys.has('PageUp'))eye.pitch=clamp(eye.pitch+dt*1.72*(held('PageUp')-held('PageDown')),-1.47,1.29);
   return
  }
@@ -6710,8 +6613,7 @@ function update(dt){
  updateHead(dt,h,v);
  if(mode==='boarding'){
   hatchAudio(phase,dt);
-  for(const at of [5.82,6.32,6.82,7.32,7.82,8.32])if(phase-dt<at&&phase>=at)tread(true);
-  if(phase>=boardingTime)change('ready');
+  if(phase>=boardingTime){change('ready');burst(168,64,.28,.09)}
   return
  }
  if(mode==='ready'||mode==='armed')return;
