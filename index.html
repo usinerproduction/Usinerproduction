@@ -2783,6 +2783,9 @@ function burst(hz,end,len,volume,q=.8,attack=.006,delay=0){
 }
 function tread(metal=false){
  const ratio=.93+.14*Math.random(),hard=metal||inBase();
+ if(!hard&&nearTrack(eye.x,eye.z)>2.35){
+   burst(122*ratio,47,.125,.061,.9);burst(4100*ratio,840,.19,.026,.64,.017,.024);return
+ }
  burst(161*ratio,61,.132,metal?.158:.115,1.1);
  burst(hard?1320:2860,hard?385:920,hard?.098:.24,hard?.026:.038,.53,.012,.018);
  if(metal)burst(478*ratio,257,.195,.054,3)
@@ -4531,7 +4534,48 @@ function dish(){
  }
  line(b(0,6.38),b(0,7.54,-1.89),'#0b1720',.093);flare(b(0,7.54,-1.89),'#ff3e1a',1,.67)
 }
+function buildLights(){
+ const lights=[];
+ for(const radius of [42.5,circuit]){
+  const count=radius===42.5?36:54;
+  for(let i=0;i<count;i++){
+   const a=TAU*(i+.33)/count,x=(radius+2.29)*sin(a),z=(radius+2.29)*cos(a);
+   if(abs(x+10)<3||abs(z+10)<3||abs(x+22)<3||abs(z-10)<3)continue;
+   if(woods.hard.some(([u,v,w,d])=>abs(x-u)<w+.38&&abs(z-v)<d+.38))continue;
+   let id=0,best=Infinity;
+   for(let j=0;j<3;j++){
+    const r=(relays[j][0]-x)**2+(relays[j][1]-z)**2;
+    if(r<best){best=r;id=j}
+   }
+   lights.push([x,z,()=>trailLight(x,z,id,a)])
+  }
+ }
+ return lights
+}
+function trailLights(add){
+ if(!woods.lights)woods.lights=buildLights();
+ for(const [x,z,render] of woods.lights)if((x-cam.x)**2+(z-cam.z)**2<1369)add(x,z,1,9,render)
+}
+function trailLight(x,z,id,a){
+ const active=lit.has(id),color=active?'#77e6db':'#ffb35b',p=point([x,.72,z]);
+ if(!p||p[2]<.25)return;
+ const s=F/p[2],t=at(x,0,z,a);
+ g.globalAlpha*=1-ramp(hypot(cam.x-x,cam.z-z),28,37);
+ for(let k=0;k<4;k++){
+   const f=at(x,0,z,a+k*PI/2);
+   if((cam.x-x)*sin(a+k*PI/2)+(cam.z-z)*cos(a+k*PI/2)>0)continue;
+   clad(f,-.082,0,.164,.84,k%2?'#151e23':'#2f3939',-.082);
+   clad(f,-.082,.62,.164,.16,'#080f14',-.083);
+   clad(f,-.068,.66,.136,.081,color,-.084);
+   clad(f,-.082,.48,.164,.04,'#928770',-.083)
+ }
+ face([t(-.082,.84,-.082),t(.082,.84,-.082),t(.082,.84,.082),t(-.082,.84,.082)],'#647172');
+ glow(p[0],p[1],s*.71,s*.61,color,active?.65:.42);
+ const base=point([x,0,z]);if(base&&!inMirror)glow(base[0],base[1],s*1.14,s*.29,color,.23)
+}
+
 function scenery(add){
+ trailLights(add);
  watchfires.forEach(([x,z],i)=>add(x,z,2.6,9,fireDrum,i));
  baggage.forEach(item=>add(item[0],item[1],1.1,9,equipment,item));
  pennants.forEach((v,i)=>add(v[0],v[1],2.7,9,()=>pennant(v,i)));
@@ -4619,6 +4663,9 @@ function openAirScreen(){
 function soundscape(bed,ctx){
  const signal=ctx.createGain();signal.gain.value=.0001;signal.connect(ctx.destination);
  const pan=()=>ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();
+ const calls=pan();calls.connect(signal);
+ const roosts=[[-33,-39],[31,-44],[57,16],[-52,31],[12,53],[-64,-7]];
+ let callAt=ctx.currentTime+3;
  const pit=pan(),radio=pan(),factory=pan();pit.connect(signal);radio.connect(signal);factory.connect(signal);
  const crackle=ctx.createGain(),motor=ctx.createGain(),wood=ctx.createBiquadFilter();
  wood.type='bandpass';wood.frequency.value=690;wood.Q.value=.82;
@@ -4657,6 +4704,15 @@ function soundscape(bed,ctx){
  return {
    tick(){
      const t=ctx.currentTime;if(t<mixAt)return;mixAt=t+.066;
+     const range=spatial(calls,...roosts[nearest(roosts)]);
+     if(t>callAt&&range<32){
+       const amp=.014/(1+range*range*.008),f=350+Math.random()*65;
+       for(const [delay,dur,gain,bend] of [[0,.36,1,.85],[.46,.17,.58,.91],[.71,.69,.8,.82]]){
+        schedule(calls,f,amp*gain,dur,delay,bend);
+        schedule(calls,f*2.013,amp*gain*.14,dur,delay,bend)
+       }
+       callAt=t+13+Math.random()*19
+     }
      const r=spatial(pit,...watchfires[nearest(watchfires)]),amount=1/(1+r*r*.046);
      crackle.gain.setTargetAtTime(.089*amount*(.84+.16*sin(5*t)),t,.15);
      const hum=spatial(factory,0,15);
@@ -5017,6 +5073,111 @@ function barkAtlas(n){
 function nearTrack(x,z){
  return min(abs(hypot(x,z)-circuit),abs(hypot(x,z)-42.5),z<0?abs(x+10):99,x>0?abs(z+10):99,x<0?abs(z-10):99,z>0?abs(x+22):99)
 }
+// Les bouquets sont générés une fois, avec leur propre graine.
+function understory(block,obstructs){
+ let seed=91017;
+ const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ function atlas(n){
+  const tree=n===12,stone=n===11;
+  const cv=document.createElement('canvas'),w=cv.width=tree?512:368,h=cv.height=tree?1024:206,c=cv.getContext('2d');
+  function stroke(x,y,u,v,s,col){
+   c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=s;c.strokeStyle=col;c.stroke()
+  }
+  function leaf(x,y,a,l,s,col){
+   const u=cos(a)*l,v=sin(a)*l;
+   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+u*.44-s*sin(a),y+v*.44+s*cos(a),x+u,y+v);
+   c.quadraticCurveTo(x+u*.56+s*sin(a),y+v*.56-s*cos(a),x,y);c.fillStyle=col;c.fill()
+  }
+  if(tree){
+   for(let j=0;j<3;j++){
+    const x=256+j*6,dx=[-89,12,95][j],dy=[260,86,209][j],base=j===1?1024:870;
+    const trunk=t=>[x+dx*t*t,base+(dy-base)*t];
+    for(let k=0;k<100;k++){
+     const [a,b]=trunk(k/100),[u,v]=trunk((k+1)/100),s=(j===1?23:10)*(1-k*.009);
+     stroke(a,b+1,u,v-1,s,'#172329');stroke(a+s*.11,b+1,u+s*.11,v-1,s*.69,'#566263');
+     stroke(a+s*.32,b+1,u+s*.32,v-1,s*.24,'#919181');
+     stroke(a-s*.47,b,a+s*(r()-.45),b-1,1+r()*4,'#101e24')
+    }
+    for(let k=0;k<49;k++){
+     const t=.32+.67*r(),[a,b]=trunk(t),u=a+(r()-.5)*(1.26-t)*305,v=b-44-r()*84;
+     stroke(a,b,u,v,1+r()*3,'#222d2d');
+     for(let q=0;q<8;q++){
+      const m=u+r()*88-44,o=v+r()*83-44;
+      stroke(u,v,m,o,1,'#24302c');
+      for(let p=0;p<23;p++){
+       const ang=r()*6.28,rad=34*r();
+       leaf(m+rad*cos(ang),o+rad*sin(ang),ang,5+r()*14,4+r()*6,['#101e20','#182824','#213430','#334337','#46533b','#747043'][floor(r()*4+q*.24)])
+      }
+     }
+    }
+   }
+  }else if(stone){
+   for(let j=0;j<8;j++){
+    const x=44+r()*278,y=202-r()*34,a=36+r()*48,b=35+r()*86;
+    const grad=c.createLinearGradient(x,y-b,x-18,y);grad.addColorStop(0,'#616753');grad.addColorStop(.24,'#36443f');grad.addColorStop(1,'#101719');
+    c.save();c.beginPath();c.moveTo(x-a,206);
+    for(let k=0;k<17;k++){let t=k*PI/16;c.lineTo(x-a*cos(t),y-b*sin(t)*(.9+.16*r()))}
+    c.lineTo(x+a,206);c.closePath();c.fillStyle=grad;c.fill();c.clip();
+    for(let i=0;i<960;i++){
+     let u=x+a*(2*r()-1),v=y-b*r();
+     c.fillStyle=v<y-b*.65?(r()<.6?'#8a914952':'#1b281d72'):(r()<.6?'#080f1260':'#b8b49822');c.fillRect(u,v,r()*7,1+r()*4)
+    }c.restore()
+   }
+  }else{
+   for(let j=0;j<28;j++){
+    let dx=(r()-.5)*313,dy=60+r()*115,ox=184+r()*40-20;
+    const pt=t=>[ox+dx*t,207-dy*t*(2-t)+abs(dx)*.54*t*t];
+    const col=(n===9?['#102320','#192f28','#2c4735','#476344','#708555']:['#191e19','#2f3322','#534b2f','#806745','#9f8652'])[floor(r()*3+j%3)];
+    for(let k=0;k<26;k++){
+     const t=k/26,[x,y]=pt(t),[u,v]=pt(t+.04),a=atan2(v-y,u-x);
+     stroke(x,y,u,v,1.3,col);
+     for(const side of [-1,1])leaf(x,y,a+side*(1.12-.63*t),(.18+sin(PI*t))*(11+r()*15),2+r()*3,col)
+    }
+   }
+  }
+  const out=[cv];
+  for(let opacity of [.18,.41,.64,.83]){
+   const b=document.createElement('canvas');b.width=w/2;b.height=h/2;
+   const p=b.getContext('2d');p.drawImage(cv,0,0,b.width,b.height);p.globalCompositeOperation='source-atop';p.globalAlpha=opacity;p.fillStyle='#7792a5';p.fillRect(0,0,w,h);out.push(b)
+  }
+  woods.atlas[n]=out
+ }
+ for(let i=9;i<=12;i++)atlas(i);
+ const patches=new Map(),canopy=[];
+ for(const t of woods.trees){
+  if(t[3]<6){
+    if(t[3]!==5&&t[2]<17&&r()<.38){t[3]=12;t[2]*=.84}
+    canopy.push(t)
+  }else if(t[3]!==8&&r()<.64)t[3]=r()<.73?9:10
+ }
+ function scatter(x,z,h,n){
+  if(abs(x)<19&&z<31&&z>-19||obstructs(x,z)||nearTrack(x,z)<1.76||relays.some(([a,b])=>(x-a)**2+(z-b)**2<6))return;
+  woods.trees.push([x,z,h,n,r()])
+ }
+ for(let i=0;i<3000;i++){
+   const x=r()*204-102,z=r()*204-102,d=nearTrack(x,z);
+   if(d>5.8&&r()<.67)continue;
+   const tone=r()<.74?9:10;
+   if(r()<.27)scatter(x,z,.37+r()*.94,11);
+   for(let k=0;k<7;k++){
+    const u=x+r()*3-1.5,v=z+r()*3-1.5;
+    scatter(u,v,(.22+r()*.69)*(.6+.4*ramp(d,1.5,4)),k<3?tone:8)
+   }
+ }
+ for(const [x,z,h] of canopy){
+   if(abs(x)>103||abs(z)>103)continue;
+   for(let j=0;j<3;j++)scatter(x+r()*2-1,z+r()*2-1,.28+r()*.65,j===0?11:9)
+ }
+ for(const t of woods.trees){
+  if(t[3]<6||t[3]===12)continue;
+  const key=floor(t[0]/8)+64*floor(t[1]/8);
+  if(!patches.has(key))patches.set(key,[]);
+  patches.get(key).push(t)
+ }
+ woods.fireflies=canopy.filter((t,i)=>i%8===0&&abs(t[0])<96&&abs(t[1])<96);
+ woods.canopy=canopy;woods.patches=patches
+}
+
 function plantWoods(){
  if(woods.loaded)return;
  woods.loaded=true;
@@ -5065,12 +5226,13 @@ function plantWoods(){
  woods.trees=woods.trees.filter(([x,z])=>!obstructs(x,z));
  woods.hard=woods.hard.filter(([x,z,w,d])=>w>.34||d>.34||!obstructs(x,z));
  woods.berms=woods.berms.filter(([x,z])=>!obstructs(x,z));
+ understory(block,obstructs);
  placeEquipment(block);
  destinations.forEach(b=>block(b.x,b.z,1.52,1.52));
  indexObstacles();
 }
 function drawFir(t,d,dx){
- const [x,z,h,n,r]=t,small=n>5,dist=hypot(dx,d);
+ const [x,z,h,n,r]=t,small=n>5&&n!==12,dist=hypot(dx,d);
  if(d<.12||dist>=(small?26:83))return;
  // La droite projetée du tronc passe par le pied et la cime. Une seule
  // transformation, sans découpe ni déplacement horizontal au vent.
@@ -5089,10 +5251,10 @@ function drawFir(t,d,dx){
  if(to<=from)return;
  const slope=dx*SP/d;
  const center=Xmid+dx*F*CP/d;
- const width=h*(n===8?1.76:small?1.23:.31+r*.19)*F/max(.15,d*CP+SP*((from+to)*.5-cam.y));
+ const width=h*(n===12?.51:n>=8?1.79:small?1.23:.31+r*.19)*F/max(.15,d*CP+SP*((from+to)*.5-cam.y));
  const left=center+(a-Ymid)*slope-width*.5;
  if(left+min(0,slope*(b-a))>W||left+width+max(0,slope*(b-a))<0)return;
- const fade=ramp(d,.12,.43)*(1-ramp(dist,small?16:62,small?26:83))*(n===8?.69:1);
+ const fade=ramp(d,.12,.43)*(1-ramp(dist,small?(lightMode?12:16):62,small?(lightMode?19:26):83))*(n===8?.69:1);
  const level=dist<15?0:dist<26?1:dist<41?2:dist<60?3:4;
  const next=level===0?15:level===1?26:level===2?41:60;
  const blend=level<4?ramp(dist,next-4,next):0;
@@ -5276,13 +5438,48 @@ function landscape(){
  const mist=gradient(0,horizon-F*.66,0,horizon+F*.18,'#8baaaf00','#7594aa33','#7393acaf','#7e94a689','#2b495000');
  screenRect(0,horizon-F*.66,W,F*.87,mist);if(!inMirror){waterPass();ground()}
  const batch=[],view=Xmid/F+.08;
- for(let j=0;j<woods.trees.length;j++){
-    const t=woods.trees[j],x=t[0]-cam.x,z=t[1]-cam.z,d=z*C+x*S;
-    if(inMirror&&(t[3]>5||d>52))continue;
-    if(d<.12||d>(t[3]>5?26:83))continue;
+ function collect(group,range){
+   for(let j=0;j<group.length;j++){
+    const t=group[j],x=t[0]-cam.x,z=t[1]-cam.z,d=z*C+x*S;
+    if(d<.12||d>range||x*x+z*z>range*range)continue;
     const dx=x*C-z*S;
-    if(abs(dx)>view*(d+max(0,t[2]*SP))+t[2]*.84+3)continue;
+    if(abs(dx)>view*(d+max(0,t[2]*SP))+t[2]*.94+2)continue;
     batch.push([d,0,t,dx])
+   }
+ }
+ collect(woods.canopy,inMirror?52:83);
+ if(!inMirror){
+  const reach=lightMode?19:26;
+  for(let u=floor((cam.x-reach)/8);u<=floor((cam.x+reach)/8);u++)
+   for(let v=floor((cam.z-reach)/8);v<=floor((cam.z+reach)/8);v++){
+    const list=woods.patches.get(u+64*v);if(list)collect(list,reach)
+   }
+  if(!lowMotion&&cam.y<6)for(const [x,z,h] of woods.fireflies){
+   if((cam.x-x)**2+(cam.z-z)**2>310)continue;
+   for(let i=0;i<4;i++){
+    const a=h*17+i*2.7,b=a+clock*.58;
+    const px=x+2*sin(a*7)+.63*cos(b),pz=z+2*cos(a*3)+.56*sin(b),y=.82+.4*sin(b*1.65)+.39*cos(a);
+    addMote(px,y,pz,a)
+   }
+  }
+  function addMote(x,y,z,a){
+    const d=(x-cam.x)*S+(z-cam.z)*C;
+    if(d<.55)return;
+    const amp=ramp(sin(clock*1.72+a),-.12,.99)*(1-ramp(d,10,17))*ramp(d,.55,2);
+    if(amp<.05)return;
+    batch.push([d,9,()=>{
+     const p=point([x,y,z]);if(!p||p[2]<.5)return;
+     const r=clamp(.012*F/p[2],.54,1.66);
+     g.globalAlpha=amp;glow(p[0],p[1],r*8,r*8,'#d7e877',.53);
+     oval(p[0],p[1],r,r,'#fafbb1')
+    }])
+  }
+  if(cam.y<6)for(const [d,type,t,dx] of batch){
+    if(d<.75||d>18||t[2]<.48||abs(dx)>d*view+1)continue;
+    const p=point([t[0],0,t[1]]);if(!p||p[2]<.8||p[1]>H*1.25)continue;
+    const w=F*min(2.4,t[2]*.92)/p[2];
+    glow(p[0],p[1],w,w*min(.65,cam.y/p[2]),'#02080b',.69*(1-ramp(d,12,18)))
+  }
  }
  const add=(x,z,r,kind,item,i)=>{
    const a=x-cam.x,b=z-cam.z,d=a*S+b*C;
@@ -5358,7 +5555,7 @@ function initPond(){
      gl.attachShader(program,s);gl.deleteShader(s)
    }
    shader(gl.VERTEX_SHADER,'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}');
-   shader(gl.FRAGMENT_SHADER,"precision highp float;\nuniform vec2 size;\nuniform vec3 eye;\nuniform vec4 basis;\nuniform float time,focus,low,ship;\nuniform vec3 relays;\nuniform sampler2D environment;\nuniform vec3 pulse0,pulse1,pulse2;\nconst vec3 copper=vec3(1.,.38,.118);\nconst vec3 neon=vec3(.21,.57,1.);\n\nfloat hash21(vec2 p){\n vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));\n a+=dot(a,a.yzx+33.33);\n return fract((a.x+a.y)*a.z);\n}\nfloat noise2(vec2 p){\n vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);\n return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);\n}\nfloat ellipse(vec2 p,vec2 c,vec2 r){return 1.-length((p-c)/r);}\nfloat lake(vec2 p){\n float a=max(ellipse(p,vec2(-9.85,-42.35),vec2(5.15,5.63)),ellipse(p,vec2(-11.2,-46.1),vec2(2.94,1.43)));\n a=max(a,ellipse(p,vec2(-8.24,-37.72),vec2(2.85,6.1)));\n a=max(a,ellipse(p,vec2(34.,-14.1),vec2(8.15,4.14)));\n a=max(a,ellipse(p,vec2(-26.,30.5),vec2(4.62,3.8)));\n return max(a,ellipse(p,vec2(28.,28.),vec2(6.7,7.3)));\n}\n// Trajet de la caméra à la nappe d’eau puis rayon réfléchi vers les sources.\nfloat heightField(vec2 p,float t){\n return .009*sin(dot(p,vec2(2.4,3.6))-t*1.76)+.004*sin(dot(p,vec2(-3.2,6.1))-t*2.39)+.0018*sin(dot(p,vec2(12.,2.1))+t*1.15);\n}\nvec2 drops(vec2 p,float t,float freq){\n vec2 cell=floor(p);\n float seed=hash21(cell);\n vec2 center=.245+.51*vec2(fract(124.7*seed),fract(193.1*seed));\n vec2 delta=fract(p)-center;\n float age=fract(t*freq+seed);\n float r=length(delta);\n float front=r-age*.32;\n float envelope=smoothstep(.0,.08,age)*(1.-age)*(1.-age)*(1.-smoothstep(.21,.30,r));\n return delta/max(.0001,r)*sin(front*148.)*exp(-abs(front)*32.)*envelope;\n}\nvec2 wake(vec2 point,vec3 touch){\n float a=time-touch.z;\n if(a<0.||a>2.6)return vec2(0.);\n vec2 dir=point-touch.xy;\n float r=length(dir),f=r-.97*a;\n return dir/max(.001,r)*(.076*sin(25.*f)*exp(-abs(f)*4.3)+.024*sin(41.*(f+.15))*exp(-abs(f+.15)*6.1))*(1.-a/2.6);\n}\n// Intersection exacte du rayon avec les rampes lumineuses rectangulaires.\nfloat beam(vec3 pos,vec3 ray,vec3 source,vec3 halfWidth){\n vec3 r=1./(ray+vec3(.000001));\n vec3 a=(source-pos)*r,b=abs(r)*halfWidth;\n vec3 n=a-b,f=a+b;\n float nearT=max(max(n.x,n.y),max(n.z,0.)),farT=min(min(f.x,f.y),f.z);\n return step(nearT,farT);\n}\nvec3 traceLamp(vec3 pos,vec3 ray,vec3 source,vec3 col,float intensity){\n vec3 v=source-pos;\n float dist2=max(dot(v,v),.001);\n vec3 dir=v*inversesqrt(dist2);\n vec3 delta=(dir-ray)*vec3(.78,.32,.78);\n float spec=1./(1.+dot(delta,delta)*1350.);\n float hit=beam(pos,ray,source,vec3(.63,.135,.185));\n return col*intensity*(hit*.93+spec*spec*.67+spec*.13)/(1.+dist2*.0022);\n}\nuniform sampler2D mineral;\nuniform float outerTrail;\n// Texture répétée en coordonnées monde. Le niveau de détail tient compte\n// de la longueur d'un pixel projeté au sol, même en vue rasante.\nvec3 stone(vec2 p,float density,float footprint){\n float mip=clamp(log2(max(1.,density*footprint)),0.,9.);\n return texture2D(mineral,p*(density/512.),min(.65,mip*.09)).rgb;\n}\nvec3 terrainColor(vec2 p,float d,float footprint){\n vec3 micro=stone(p,67.,footprint);\n vec3 macro=stone(mat2(.8,.6,-.6,.8)*p,9.,footprint);\n float radius=length(p);\n float edge=min(abs(radius-outerTrail),abs(radius-42.5));\n edge=min(edge,abs(p.y+(p.x>0.?10.:-10.)));\n edge=min(edge,abs(p.x+(p.y<0.?10.:22.)));\n float irregular=(macro.g-.5)*.51+(micro.b-.5)*.23;\n float trail=1.-smoothstep(1.43,2.85,edge+irregular);\n float tread=1.-smoothstep(.07,.31+min(.8,footprint),abs(edge-.93+irregular*.17));\n float grain=.53+.59*micro.r+.37*macro.r;\n vec3 earth=mix(vec3(.042,.083,.073),vec3(.143,.126,.095),trail);\n earth=(earth+vec3(.063,.048,.033)*tread)*grain;\n earth+=vec3(.181,.059,.022)*max(0.,1.-length((p-vec2(-14.,-38.))*vec2(.26,.17)));\n float hangar=1.-smoothstep(16.82,17.1,max(abs(p.x),abs(p.y)));\n vec3 pad=vec3(.061,.087,.113)*grain*(.62+.72*macro.g);\n pad*=mix(.28,1.,smoothstep(1.9,5.5,radius));\n vec2 delta=vec2(abs(p.x)-5.,p.y);\n pad+=mix(copper,neon,smoothstep(-1.,1.,p.x))*.113/(1.+.21*dot(delta,delta));\n vec3 base=mix(earth,pad,hangar);\n return mix(base,vec3(.34,.44,.52),smoothstep(14.,86.,d));\n}\n\nvoid main(){\n vec2 uv=gl_FragCoord.xy/size;\n vec2 v=(gl_FragCoord.xy-.5*size)/focus;\n float C=basis.x,S=basis.y,CP=basis.z,SP=basis.w;\n float forward=CP-v.y*SP;\n vec3 primary=vec3(v.x*C+forward*S,v.y*CP+SP,forward*C-v.x*S);\n if(primary.y>-.0002)discard;\n float d=-eye.y/primary.y;\n if(d>128.)discard;\n vec2 p=eye.xz+primary.xz*d;\n float footprint=d*d/(focus*max(.15,eye.y));\n vec3 base=terrainColor(p,d,footprint);\n if(d>50.){gl_FragColor=vec4(base,1.);return;}\n float pool=lake(p),rag=noise2(p*1.42),mott=noise2(p*5.31);\n float edge=pool+(rag-.56)*.24+(mott-.5)*.084;\n float depth=smoothstep(-.06,.08,edge);\n float apron=1.-smoothstep(16.2,17.1,max(abs(p.x),abs(p.y)));\n float grain=noise2(p*vec2(.65,1.28))*.7+.21*rag+.09*mott;\n float wet=smoothstep(.442,.67,grain);\n float puddle=max(depth,wet*(.37+.24*apron));\n float vis=(1.-smoothstep(23.,50.,d))*max(.095+.073*apron,puddle);\n if(vis<.05){gl_FragColor=vec4(base,1.);return;}\n float t=time;\n // Deux corrections de l'intersection sur les vagues de faible amplitude.\n if(depth>.05){\n   d+=(heightField(p,t)*depth)/primary.y;\n   p=eye.xz+primary.xz*d;\n   d=(heightField(p,t)*depth-eye.y)/primary.y;\n   p=eye.xz+primary.xz*d;\n }\n vec3 pos=eye+d*primary;\n float wind=.66+.25*sin(p.x*1.04+p.y*.63-time);\n vec2 slope=vec2(.007,.011)*cos(dot(p,vec2(2.4,3.6))-t*1.76)\n            +vec2(-.007,.014)*cos(dot(p,vec2(-3.2,6.1))-t*2.39)\n            +vec2(.009,.0016)*cos(dot(p,vec2(12.,2.1))+t*1.15);\n float lod=1.-smoothstep(4.,28.,d);\n vec2 capillary=vec2(noise2(p*vec2(6.,21.)-t*.74),noise2(p*vec2(14.,55.)+t*1.12))-.5;\n float waveStrength=depth*.76+.045;\n slope=slope*waveStrength*.54+capillary*vec2(.022,.048)*wind*lod*(.15+.6*depth);\n slope+=.019*lod*drops(p*1.18,t,.87);\n if(low<.5)slope+=.016*lod*drops(p*1.81+4.83,t,1.26);\n slope+=wake(p,pulse0)+wake(p,pulse1)+wake(p,pulse2);\n vec3 n=normalize(vec3(-slope.x,1.,-slope.y));\n vec3 incident=normalize(primary);\n vec3 ray=reflect(incident,n);\n float fresnel=.025+.975*pow(clamp(1.+dot(incident,n),0.,1.),5.);\n float proj=ray.z*C+ray.x*S;\n vec2 q=vec2(ray.x*C-ray.z*S,ray.y*CP+proj*SP)/max(.02,proj*CP-ray.y*SP);\n vec2 sampleUV=clamp(.5+(focus/size)*q,.001,.999);\n vec3 reflected=texture2D(environment,sampleUV).rgb;\n if(low<.5){\n   vec2 blur=vec2(.0003,(1.-puddle)*.010+.00055);\n   reflected=reflected*.54+.23*(texture2D(environment,sampleUV-blur).rgb+texture2D(environment,sampleUV+blur).rgb);\n }\n vec3 fire=vec3(0.);\n if(apron>0.){\n   fire+=traceLamp(pos,ray,vec3(-13.9,8.35,15.2),copper,1.2);\n   fire+=traceLamp(pos,ray,vec3(13.9,8.35,15.2),neon,1.26);\n   fire+=traceLamp(pos,ray,vec3(0.,6.,17.),vec3(.57,.74,.92),.54);\n   fire+=traceLamp(pos,ray,vec3(-9.64,1.26,6.8),copper,.8+.08*sin(time*9.41));\n   if(ship>.5)fire+=traceLamp(pos,ray,vec3(-3.26,1.8,2.27),copper,.28+ship-1.);\n }else{\n   vec3 emerald=vec3(.23,1.,.72);\n   vec3 flame=vec3(1.,.232,.026)*(.94+.09*sin(time*9.41)+.059*cos(time*13.12));\n   if(p.y< -26.)fire+=traceLamp(pos,ray,vec3(-12.28,1.26,-38.7),flame,.97);\n   if(p.x>26.)fire+=traceLamp(pos,ray,vec3(40.6,1.26,-4.97),flame,1.);\n   if(p.y>23.)fire+=traceLamp(pos,ray,vec3(-33.11,1.26,33.02),flame,.91);\n   fire+=traceLamp(pos,ray,vec3(-14.,1.84,-38.),mix(copper,emerald,relays.x),.85);\n   fire+=traceLamp(pos,ray,vec3(-.84,5.2,-35.),copper,.72);\n   fire+=traceLamp(pos,ray,vec3(-4.42,1.04,-41.24),vec3(1.,.72,.35),.52);\n   fire+=traceLamp(pos,ray,vec3(44.,1.84,-6.),mix(copper,emerald,relays.y),.78);\n   fire+=traceLamp(pos,ray,vec3(-32.,1.84,36.),mix(copper,emerald,relays.z),.78);\n }\n float foam=clamp((length(slope)-.017)*1.75,0.,.29);\n vec3 deep=mix(vec3(.015,.047,.068),vec3(.066,.113,.132),mott*rag);\n vec3 color=mix(deep,reflected*vec3(1.09,1.16,1.24),.56+.43*fresnel)+fire*(.75+.48*fresnel)+foam*vec3(.52,.63,.77);\n color+=vec3(.3,.35,.32)*(.35+rag)*.13*(1.-smoothstep(.0,.018,abs(edge)));\n float alpha=vis*(.62+depth*.31)+min(.38,length(fire)*.4);\n gl_FragColor=vec4(mix(base,color,clamp(alpha,0.,.97)),1.);\n}");
+   shader(gl.FRAGMENT_SHADER,"precision highp float;\nuniform vec2 size;\nuniform vec3 eye;\nuniform vec4 basis;\nuniform float time,focus,low,ship;\nuniform vec3 relays;\nuniform sampler2D environment;\nuniform vec3 pulse0,pulse1,pulse2;\nconst vec3 copper=vec3(1.,.38,.118);\nconst vec3 neon=vec3(.21,.57,1.);\n\nfloat hash21(vec2 p){\n vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));\n a+=dot(a,a.yzx+33.33);\n return fract((a.x+a.y)*a.z);\n}\nfloat noise2(vec2 p){\n vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);\n return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);\n}\nfloat ellipse(vec2 p,vec2 c,vec2 r){return 1.-length((p-c)/r);}\nfloat lake(vec2 p){\n float a=max(ellipse(p,vec2(-9.85,-42.35),vec2(5.15,5.63)),ellipse(p,vec2(-11.2,-46.1),vec2(2.94,1.43)));\n a=max(a,ellipse(p,vec2(-8.24,-37.72),vec2(2.85,6.1)));\n a=max(a,ellipse(p,vec2(34.,-14.1),vec2(8.15,4.14)));\n a=max(a,ellipse(p,vec2(-26.,30.5),vec2(4.62,3.8)));\n return max(a,ellipse(p,vec2(28.,28.),vec2(6.7,7.3)));\n}\n// Trajet de la caméra à la nappe d’eau puis rayon réfléchi vers les sources.\nfloat heightField(vec2 p,float t){\n return .009*sin(dot(p,vec2(2.4,3.6))-t*1.76)+.004*sin(dot(p,vec2(-3.2,6.1))-t*2.39)+.0018*sin(dot(p,vec2(12.,2.1))+t*1.15);\n}\nvec2 drops(vec2 p,float t,float freq){\n vec2 cell=floor(p);\n float seed=hash21(cell);\n vec2 center=.245+.51*vec2(fract(124.7*seed),fract(193.1*seed));\n vec2 delta=fract(p)-center;\n float age=fract(t*freq+seed);\n float r=length(delta);\n float front=r-age*.32;\n float envelope=smoothstep(.0,.08,age)*(1.-age)*(1.-age)*(1.-smoothstep(.21,.30,r));\n return delta/max(.0001,r)*sin(front*148.)*exp(-abs(front)*32.)*envelope;\n}\nvec2 wake(vec2 point,vec3 touch){\n float a=time-touch.z;\n if(a<0.||a>2.6)return vec2(0.);\n vec2 dir=point-touch.xy;\n float r=length(dir),f=r-.97*a;\n return dir/max(.001,r)*(.076*sin(25.*f)*exp(-abs(f)*4.3)+.024*sin(41.*(f+.15))*exp(-abs(f+.15)*6.1))*(1.-a/2.6);\n}\n// Intersection exacte du rayon avec les rampes lumineuses rectangulaires.\nfloat beam(vec3 pos,vec3 ray,vec3 source,vec3 halfWidth){\n vec3 r=1./(ray+vec3(.000001));\n vec3 a=(source-pos)*r,b=abs(r)*halfWidth;\n vec3 n=a-b,f=a+b;\n float nearT=max(max(n.x,n.y),max(n.z,0.)),farT=min(min(f.x,f.y),f.z);\n return step(nearT,farT);\n}\nvec3 traceLamp(vec3 pos,vec3 ray,vec3 source,vec3 col,float intensity){\n vec3 v=source-pos;\n float dist2=max(dot(v,v),.001);\n vec3 dir=v*inversesqrt(dist2);\n vec3 delta=(dir-ray)*vec3(.78,.32,.78);\n float spec=1./(1.+dot(delta,delta)*1350.);\n float hit=beam(pos,ray,source,vec3(.63,.135,.185));\n return col*intensity*(hit*.93+spec*spec*.67+spec*.13)/(1.+dist2*.0022);\n}\nuniform sampler2D mineral;\nuniform float outerTrail;\n// Texture répétée en coordonnées monde. Le niveau de détail tient compte\n// de la longueur d'un pixel projeté au sol, même en vue rasante.\nvec3 stone(vec2 p,float density,float footprint){\n float mip=clamp(log2(max(1.,density*footprint)),0.,9.);\n return texture2D(mineral,p*(density/512.),min(.65,mip*.09)).rgb;\n}\nvec3 terrainColor(vec2 p,float d,float footprint){\n vec3 micro=stone(p,67.,footprint);\n vec3 macro=stone(mat2(.8,.6,-.6,.8)*p,9.,footprint);\n float radius=length(p);\n float edge=min(abs(radius-outerTrail),abs(radius-42.5));\n edge=min(edge,abs(p.y+(p.x>0.?10.:-10.)));\n edge=min(edge,abs(p.x+(p.y<0.?10.:22.)));\n float irregular=(macro.g-.5)*.51+(micro.b-.5)*.23;\n float trail=1.-smoothstep(1.43,2.85,edge+irregular);\n float tread=1.-smoothstep(.07,.31+min(.8,footprint),abs(edge-.93+irregular*.17));\n float grain=.53+.59*micro.r+.37*macro.r;\n float moss=smoothstep(.22,.74,macro.g*.74+micro.b*.26);\n vec3 carpet=mix(vec3(.031,.055,.054),vec3(.105,.157,.093),moss);\n float litter=smoothstep(.56,.82,micro.g*.64+macro.b*.36);\n carpet+=vec3(.144,.075,.018)*litter;\n vec3 earth=mix(carpet,vec3(.155,.132,.102),trail);\n earth=(earth+vec3(.063,.048,.033)*tread)*grain;\n earth+=vec3(.181,.059,.022)*max(0.,1.-length((p-vec2(-14.,-38.))*vec2(.26,.17)));\n float hangar=1.-smoothstep(16.82,17.1,max(abs(p.x),abs(p.y)));\n vec3 pad=vec3(.061,.087,.113)*grain*(.62+.72*macro.g);\n pad*=mix(.28,1.,smoothstep(1.9,5.5,radius));\n vec2 delta=vec2(abs(p.x)-5.,p.y);\n pad+=mix(copper,neon,smoothstep(-1.,1.,p.x))*.113/(1.+.21*dot(delta,delta));\n vec3 base=mix(earth,pad,hangar);\n return mix(base,vec3(.34,.44,.52),smoothstep(14.,86.,d));\n}\n\nvoid main(){\n vec2 uv=gl_FragCoord.xy/size;\n vec2 v=(gl_FragCoord.xy-.5*size)/focus;\n float C=basis.x,S=basis.y,CP=basis.z,SP=basis.w;\n float forward=CP-v.y*SP;\n vec3 primary=vec3(v.x*C+forward*S,v.y*CP+SP,forward*C-v.x*S);\n if(primary.y>-.0002)discard;\n float d=-eye.y/primary.y;\n if(d>128.)discard;\n vec2 p=eye.xz+primary.xz*d;\n float footprint=d*d/(focus*max(.15,eye.y));\n vec3 base=terrainColor(p,d,footprint);\n if(d>50.){gl_FragColor=vec4(base,1.);return;}\n float pool=lake(p),rag=noise2(p*1.42),mott=noise2(p*5.31);\n float edge=pool+(rag-.56)*.24+(mott-.5)*.084;\n float depth=smoothstep(-.06,.08,edge);\n float apron=1.-smoothstep(16.2,17.1,max(abs(p.x),abs(p.y)));\n float grain=noise2(p*vec2(.65,1.28))*.7+.21*rag+.09*mott;\n float wet=smoothstep(.442,.67,grain);\n float puddle=max(depth,wet*(.37+.24*apron));\n float vis=(1.-smoothstep(23.,50.,d))*max(.095+.073*apron,puddle);\n if(vis<.05){gl_FragColor=vec4(base,1.);return;}\n float t=time;\n // Deux corrections de l'intersection sur les vagues de faible amplitude.\n if(depth>.05){\n   d+=(heightField(p,t)*depth)/primary.y;\n   p=eye.xz+primary.xz*d;\n   d=(heightField(p,t)*depth-eye.y)/primary.y;\n   p=eye.xz+primary.xz*d;\n }\n vec3 pos=eye+d*primary;\n float wind=.66+.25*sin(p.x*1.04+p.y*.63-time);\n vec2 slope=vec2(.007,.011)*cos(dot(p,vec2(2.4,3.6))-t*1.76)\n            +vec2(-.007,.014)*cos(dot(p,vec2(-3.2,6.1))-t*2.39)\n            +vec2(.009,.0016)*cos(dot(p,vec2(12.,2.1))+t*1.15);\n float lod=1.-smoothstep(4.,28.,d);\n vec2 capillary=vec2(noise2(p*vec2(6.,21.)-t*.74),noise2(p*vec2(14.,55.)+t*1.12))-.5;\n float waveStrength=depth*.76+.045;\n slope=slope*waveStrength*.54+capillary*vec2(.022,.048)*wind*lod*(.15+.6*depth);\n slope+=.019*lod*drops(p*1.18,t,.87);\n if(low<.5)slope+=.016*lod*drops(p*1.81+4.83,t,1.26);\n slope+=wake(p,pulse0)+wake(p,pulse1)+wake(p,pulse2);\n vec3 n=normalize(vec3(-slope.x,1.,-slope.y));\n vec3 incident=normalize(primary);\n vec3 ray=reflect(incident,n);\n float fresnel=.025+.975*pow(clamp(1.+dot(incident,n),0.,1.),5.);\n float proj=ray.z*C+ray.x*S;\n vec2 q=vec2(ray.x*C-ray.z*S,ray.y*CP+proj*SP)/max(.02,proj*CP-ray.y*SP);\n vec2 sampleUV=clamp(.5+(focus/size)*q,.001,.999);\n vec3 reflected=texture2D(environment,sampleUV).rgb;\n if(low<.5){\n   vec2 blur=vec2(.0003,(1.-puddle)*.010+.00055);\n   reflected=reflected*.54+.23*(texture2D(environment,sampleUV-blur).rgb+texture2D(environment,sampleUV+blur).rgb);\n }\n vec3 fire=vec3(0.);\n if(apron>0.){\n   fire+=traceLamp(pos,ray,vec3(-13.9,8.35,15.2),copper,1.2);\n   fire+=traceLamp(pos,ray,vec3(13.9,8.35,15.2),neon,1.26);\n   fire+=traceLamp(pos,ray,vec3(0.,6.,17.),vec3(.57,.74,.92),.54);\n   fire+=traceLamp(pos,ray,vec3(-9.64,1.26,6.8),copper,.8+.08*sin(time*9.41));\n   if(ship>.5)fire+=traceLamp(pos,ray,vec3(-3.26,1.8,2.27),copper,.28+ship-1.);\n }else{\n   vec3 emerald=vec3(.23,1.,.72);\n   vec3 flame=vec3(1.,.232,.026)*(.94+.09*sin(time*9.41)+.059*cos(time*13.12));\n   if(p.y< -26.)fire+=traceLamp(pos,ray,vec3(-12.28,1.26,-38.7),flame,.97);\n   if(p.x>26.)fire+=traceLamp(pos,ray,vec3(40.6,1.26,-4.97),flame,1.);\n   if(p.y>23.)fire+=traceLamp(pos,ray,vec3(-33.11,1.26,33.02),flame,.91);\n   fire+=traceLamp(pos,ray,vec3(-14.,1.84,-38.),mix(copper,emerald,relays.x),.85);\n   fire+=traceLamp(pos,ray,vec3(-.84,5.2,-35.),copper,.72);\n   fire+=traceLamp(pos,ray,vec3(-4.42,1.04,-41.24),vec3(1.,.72,.35),.52);\n   fire+=traceLamp(pos,ray,vec3(44.,1.84,-6.),mix(copper,emerald,relays.y),.78);\n   fire+=traceLamp(pos,ray,vec3(-32.,1.84,36.),mix(copper,emerald,relays.z),.78);\n }\n float foam=clamp((length(slope)-.017)*1.75,0.,.29);\n vec3 deep=mix(vec3(.015,.047,.068),vec3(.066,.113,.132),mott*rag);\n vec3 color=mix(deep,reflected*vec3(1.09,1.16,1.24),.56+.43*fresnel)+fire*(.75+.48*fresnel)+foam*vec3(.52,.63,.77);\n color+=vec3(.3,.35,.32)*(.35+rag)*.13*(1.-smoothstep(.0,.018,abs(edge)));\n float alpha=vis*(.62+depth*.31)+min(.38,length(fire)*.4);\n gl_FragColor=vec4(mix(base,color,clamp(alpha,0.,.97)),1.);\n}");
    gl.bindAttribLocation(program,0,'a');gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);
@@ -7026,12 +7223,13 @@ function routeHUD(){
  g.restore();text(goal,10,0,13,'#fff5de','center','600','Arial');g.restore()
 }
 function siteChart(){
+ plantWoods();
  const cv=addNode('canvas','','outpost-map');cv.width=810;cv.height=432;
  const c=cv.getContext('2d');cv.setAttribute('role','img');
  cv.setAttribute('aria-label',tr('Position dans la forêt et emplacements des trois relais','Forest position and the three radio relays'));
  c.fillStyle='#0c191d';c.fillRect(0,0,810,432);
  c.translate(405,216);c.scale(2.07,-2.07);
- for(let [x,z,h,n] of woods.trees)if(n<6){
+ for(let [x,z,h,n] of woods.canopy){
    c.fillStyle=n===5?'#5e767047':'#69917841';c.beginPath();c.arc(x,z,1+h*.091,0,TAU);c.fill()
  }
  c.lineWidth=.2;c.strokeStyle='#acd5b62a';
