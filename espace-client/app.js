@@ -4,7 +4,7 @@ const stages=['Projet confirmé','Tournage','Montage','Validation','Livraison'];
 const kinds={original:'Film original',preview:'Aperçu',document:'Document'};
 const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&key.startsWith('sb_publishable_');
 const home='https://usinerproduction.fr/espace-client/';
-let session,state,current,timer,expiry,generation=0;
+let session,state,current,timer,expiry,generation=0,view='studio';
 $('waiting').hidden=ready;
 $('access').hidden=!ready;
 
@@ -16,7 +16,7 @@ function notify(message){
 }
 function clear(){
  document.getElementById('audience')?.remove();
- generation++;session=null;state=null;current=null;clearTimeout(expiry);
+ generation++;view='studio';session=null;state=null;current=null;clearTimeout(expiry);
  $('project').replaceChildren();$('projects').replaceChildren();
  $('desk').hidden=$('quit').hidden=true;
  $('gate').hidden=$('signin').hidden=false;
@@ -92,14 +92,11 @@ function button(parent,label,fn,cls='outline'){
 function show(next){
  state=next;
  $('gate').hidden=true;$('desk').hidden=$('quit').hidden=false;
- $('role').textContent=state.admin?'Administration':'Espace client';
- $('heading').textContent=state.admin?'Studio':'Mes projets';
- $('create').hidden=!state.admin;
  document.getElementById('audience')?.remove();
  if(state.admin){
   import('./audience.js?v=1').then(({showAudience})=>{
    if(state===next&&session)showAudience(request);
-  }).catch(()=>{if(state===next)notify('Statistiques indisponibles.')});
+  }).catch(()=>{if(state===next){view='studio';layout();notify('Statistiques indisponibles.')}});
  }
  $('projects').replaceChildren();
  for(const p of state.projects)$('projects').add(new Option(p.title,p.id));
@@ -115,18 +112,79 @@ submit($('create'),async data=>{
  if(!data.title.trim())throw Error('Indiquez le nom du projet.');
  show(await rpc('create',data));$('create').reset();
 });
+function mark(parent,name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ const icons={
+  original:'M3 5h18v14H3z M9.5 9v6l5-3z',
+  preview:'M2 12Q12 -2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  document:'M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6m-6 4h4',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  mail:'M3 5h18v14H3z M3 6l9 7 9-7',
+  upload:'M4 9l8-6 8 6v11H4z'
+ };
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
+ path.setAttribute('d',icons[name]||icons.document);svg.append(path);parent.prepend(svg)
+}
+function lightTrace(parent,stage){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 800 320');svg.setAttribute('class','trace');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');
+ for(let i=0;i<52;i++){
+  const t=i/51,path=document.createElementNS(ns,'path');
+  path.setAttribute('d','M-30 '+(225+135*t)+' C250 '+(320-430*t)+' 350 '+(-135+stage*16+550*t)+' 850 '+(72-225*t));
+  path.setAttribute('stroke',i%5===0?'#ffe9c7':'#dfa56a');
+  path.setAttribute('stroke-opacity',String(.14+.46*Math.sin(t*Math.PI)));
+  path.setAttribute('stroke-width',i%5===0?'1.35':'.82');svg.append(path)
+ }
+ parent.append(svg)
+}
+function studioMail(root,label,subject){
+ const link=node(root,'a',label,'mail-studio');
+ link.href='mailto:usinerproduction@gmail.com?subject='+encodeURIComponent(subject);
+ mark(link,'mail');return link
+}
+function formatSize(bytes){
+ const mb=bytes/1e6;
+ return new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(mb>=1000?mb/1000:mb>=1?mb:Math.max(1,Math.round(bytes/1000)))+(mb>=1000?' Go':mb>=1?' Mo':' Ko')
+}
+function layout(){
+ const preview=!!state.admin&&view==='client',admin=!!state.admin&&!preview,stats=!!state.admin&&view==='audience';
+ $('desk').dataset.view=stats?'audience':admin?'studio':'client';
+ $('heading').textContent=admin?'Studio':'Espace client';
+ $('metrics').hidden=!admin;
+ $('metrics').textContent=stats?'Projets':'Audience';
+ $('metrics').setAttribute('aria-pressed',String(stats));
+ $('view-mode').hidden=!state.admin||stats||!current;
+ $('view-mode').textContent=preview?'Retour au studio':'Vue client';
+ $('view-mode').setAttribute('aria-pressed',String(preview));
+ $('project-picker').hidden=!admin&&(preview||state.projects.length<2);
+ $('create').hidden=!admin
+}
+$('view-mode').onclick=()=>{
+ if(!state?.admin||!current)return;
+ view=view==='client'?'studio':'client';layout()
+};
+$('metrics').onclick=()=>{
+ if(!state?.admin)return;
+ view=view==='audience'?'studio':'audience';layout()
+};
 function render(){
  const project=state.projects.find(p=>p.id===current);
  const root=$('project');root.replaceChildren();
+ if(!project&&view==='client')view='studio';
+ layout();
  if(!project){
-  const c=node(root,'section',null,'card');
-  node(c,'h2',state.admin?'Premier projet':'Aucun projet disponible');
-  node(c,'p',state.admin?'Créez un projet, puis ajoutez une adresse e-mail et vos livraisons.':'Vérifiez avec le studio que vous utilisez la bonne adresse e-mail.');
+  const c=node(root,'section',null,'card empty-project');
+  node(c,'h2',state.admin?'Premier projet':'Aucun projet pour le moment');
+  if(state.admin)node(c,'p','Donnez un nom au projet pour commencer.');
+  else studioMail(c,'Contacter le studio','Accès à mon projet');
   return;
  }
  const p=project;
- const banner=node(root,'section',null,'card banner');
- node(banner,'small','Étape '+(p.stage+1)+' / 5 · '+stages[p.stage]);
+ const banner=node(root,'section',null,'banner');
+ lightTrace(banner,p.stage);
+ const stage=node(banner,'div',null,'stage');
+ node(stage,'span',stages[p.stage]);
  node(banner,'h2',p.title);
  const steps=node(banner,'ol',null,'steps');
  steps.setAttribute('aria-label','Avancement du projet');
@@ -135,31 +193,44 @@ function render(){
   if(index<p.stage)step.className='done';
   if(index===p.stage)step.setAttribute('aria-current','step');
  });
- if(p.note)node(banner,'p',p.note,'note');
- const list=node(root,'section',null,'card');
- node(list,'h3','Fichiers du projet');
- if(!p.files.length)node(list,'p','Aucun fichier disponible pour le moment.');
- else node(list,'p','Pour conserver la qualité du film, téléchargez le fichier original depuis SwissTransfer. Pour les gros fichiers, utilisez un ordinateur avec suffisamment d’espace libre.');
+ if(p.note?.trim()){
+  const note=node(root,'section',null,'studio-note');
+  node(note,'h3','Message du studio');node(note,'p',p.note,'note')
+ }
+ const list=node(root,'section',null,'deliveries');
+ node(list,'h3','Fichiers');
+ if(!p.files.length)node(list,'p','Les fichiers apparaîtront ici dès leur mise en ligne.','no-files');
  for(const item of p.files){
-  const row=node(list,'div',null,'row delivery');
-  const label=node(row,'div');
-  node(label,'small',kinds[item.kind]+(item.bytes?' · '+new Intl.NumberFormat('fr-FR',{style:'unit',unit:'gigabyte',maximumSignificantDigits:3}).format(item.bytes/1e9):''));
-  node(label,'strong',item.label);
-  const date=new Date(item.expires).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+  const row=node(list,'div',null,'delivery');
+  const label=node(row,'div',null,'file-label');
+  const emblem=node(label,'span',null,'file-mark');mark(emblem,item.kind);
+  const info=node(label,'div',null,'file-info');
+  node(info,'strong',item.label);
+  const meta=[kinds[item.kind]];
+  if(item.bytes>0)meta.push(formatSize(item.bytes));
   const valid=item.available&&Date.parse(item.expires)>Date.now();
-  node(label,'p',valid?'À récupérer avant le '+date:'Lien expiré · Contactez le studio');
-  if(valid)button(row,item.kind==='original'?'Télécharger l’original ↗':'Ouvrir SwissTransfer ↗',async()=>{
-   const transfer=await request('/rest/v1/rpc/usiner_download',{file_id:item.id});
-   if(!isId(transfer))throw Error('Lien expiré ou accès retiré. Contactez le studio.');
-   const destination='https://www.swisstransfer.com/d/'+transfer;
-   const a=document.createElement('a');
-   a.target='_blank';a.rel='noopener noreferrer';a.href=destination;a.click();
-  },'primary');
+  if(valid){
+   const date=new Date(item.expires).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+   meta.push('Avant le '+date)
+  }else meta.push('Lien expiré');
+  node(info,'p',meta.join(' · '));
+  if(valid){
+   const b=button(row,'Télécharger',async()=>{
+    const transfer=await request('/rest/v1/rpc/usiner_download',{file_id:item.id});
+    if(!isId(transfer))throw Error('Lien expiré ou accès retiré. Contactez le studio.');
+    const a=document.createElement('a');
+    a.target='_blank';a.rel='noopener noreferrer';a.href='https://www.swisstransfer.com/d/'+transfer;a.click()
+   },item.kind==='original'?'primary download':'outline download');
+   mark(b,'download');b.title='Ouvrir SwissTransfer';
+   b.setAttribute('aria-label','Télécharger '+item.label+' sur SwissTransfer')
+  }else studioMail(row,'Demander un lien','Nouveau lien pour '+item.label+' — '+p.title);
   if(state.admin)button(row,'Retirer le lien',async()=>{
    if(confirm('Retirer ce lien du projet ? Le transfert reste actif chez SwissTransfer.'))show(await rpc('remove',{project:p.id,id:item.id}));
-  },'link warn');
+  },'link warn staff-action');
  }
- if(state.admin)studio(root,p);
+ const contact=node(root,'div',null,'project-contact');
+ studioMail(contact,'Écrire au studio','À propos de '+p.title);
+ if(state.admin)studio(node(root,'div',null,'studio-panel'),p);
 }
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 function section(root,title,html,opened=false){
@@ -208,7 +279,7 @@ function studio(root,p){
   },'link warn');
  }
  const form=section(root,'Ajouter une livraison',`
-  <a class="link" href="https://www.swisstransfer.com/fr-fr" target="_blank" rel="noopener noreferrer">1. Déposer mon export sur SwissTransfer ↗</a>
+  <a class="link" href="https://www.swisstransfer.com/fr-fr" target="_blank" rel="noopener noreferrer">1. Déposer mon export sur SwissTransfer</a>
   <p class="hint">Sélectionnez le partage par lien. Protégez le transfert par mot de passe et communiquez-le séparément au client. Conservez une copie de votre export.</p>
   <label>2. Lien de téléchargement SwissTransfer<input type="url" required name="url" placeholder="https://www.swisstransfer.com/d/…" autocomplete="off"></label>
   <label>Type de livraison<select name="kind"><option value="original">Film original</option><option value="preview">Aperçu</option><option value="document">Document</option></select></label>
