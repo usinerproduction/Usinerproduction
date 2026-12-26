@@ -308,19 +308,49 @@ form{grid-template-columns:minmax(0,1fr)}
  .banner h2{max-width:100%}
  .steps{margin-top:28px}
 }
+#desk .desk-actions #phase-motion{min-width:44px;padding:0;border-color:transparent}
+#desk:not(.motion-paused) .play-icon,#desk.motion-paused .pause-icon{display:none}
+@media(max-width:680px){
+ #desk .desk-actions{gap:2px}
+ .banner .stage-art{width:clamp(94px,27vw,140px)}
+}
+@media(prefers-reduced-motion:reduce){#phase-motion{display:none}}
 @media(prefers-reduced-motion:no-preference){
- .stage-art .ink-check{stroke-dasharray:1;animation:draw-check .7s ease-out .15s backwards}
- .stage-art .lens{transform-origin:98px 56px;animation:open-lens 1.4s ease-out}
- .stage-art .record{animation:tally 1.45s ease-in-out 3}
- .stage-art .scrub{animation:move-head 3.6s ease-in-out}
- .stage-art .comment{animation:review-note .65s ease-out both}
- .stage-art .drop{animation:deliver .9s ease-out .1s 2 backwards}
- .stage-art .prepare{transform-origin:98px 34px;animation:spin-tray 1.4s ease-in-out 2}
- @keyframes draw-check{from{stroke-dashoffset:1}}
- @keyframes open-lens{from{transform:rotate(-60deg)}}
- @keyframes tally{50%{opacity:.23}}
- @keyframes move-head{from{transform:translateX(-62px)}65%{transform:translateX(58px)}}
- @keyframes review-note{from{opacity:0;transform:translate(0,9px)}}
- @keyframes deliver{0%{opacity:0;transform:translateY(-9px)}60%{opacity:1;transform:translateY(3px)}}
- @keyframes spin-tray{to{transform:rotate(360deg)}}
+ .stage-art .ink-check{stroke-dasharray:1;stroke-width:2.6;animation:draw-check 4s ease-in-out infinite}
+ .stage-art .echo{transform-origin:138px 33px;animation:seal 4s ease-out infinite}
+ .stage-art .lens{transform-origin:98px 56px;animation:open-lens 4s ease-in-out infinite}
+ .stage-art .aperture{transform-origin:98px 56px;animation:focus-lens 4s ease-in-out infinite}
+ .stage-art .record{animation:tally 2s ease-in-out infinite}
+ .stage-art .scrub{animation:move-head 4s ease-in-out infinite;stroke-width:2.4}
+ .stage-art .play-line{stroke-width:3;stroke-dasharray:63;animation:play-line 4s ease-in-out infinite}
+ .stage-art .comment{animation:review-note 4s ease-out infinite}
+ .stage-art .reply{stroke-dasharray:28;animation:write-note 4s ease-in-out infinite}
+ .stage-art .drop{stroke-width:2.7;animation:deliver 3s ease-in-out infinite}
+ .stage-art .rays{animation:rays 3s ease-in-out infinite}
+ .stage-art .receipt{stroke-dasharray:60;animation:received 3s ease-in-out infinite}
+ .stage-art .prepare{transform-origin:98px 34px;animation:spin-tray 2s linear infinite}
+ .stage-art .minute{transform-origin:98px 34px;animation:clock-hand 6s ease-in-out infinite}
+ .banner .trace{animation:light-wave 8s ease-in-out infinite}
+ .steps li[aria-current]::before{
+  background:linear-gradient(105deg,transparent 37%,#ffffffde 50%,transparent 63%) 140% 0 / 240% 100% no-repeat,var(--tint);
+  animation:signal-phase 5s ease-in-out infinite
+ }
+ #desk.motion-paused :is(.stage-art *,.trace),.out-of-view :is(.stage-art *,.trace),
+ #desk.motion-paused .steps li::before,.out-of-view .steps li::before{animation-play-state:paused}
+ @keyframes draw-check{0%{stroke-dashoffset:1}26%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+ @keyframes seal{0%,19%{opacity:0;transform:scale(1)}23%{opacity:.9;transform:scale(1)}54%,100%{opacity:0;transform:scale(1.64)}}
+ @keyframes open-lens{0%,100%{transform:rotate(0deg)}30%,54%{transform:rotate(48deg)}}
+ @keyframes focus-lens{0%,100%{transform:scale(1)}30%,54%{transform:scale(.5)}}
+ @keyframes tally{0%,100%{opacity:1}50%{opacity:.27}}
+ @keyframes move-head{0%,100%{transform:translateX(-62px)}54%,65%{transform:translateX(60px)}}
+ @keyframes play-line{0%,100%{stroke-dashoffset:63}57%,87%{stroke-dashoffset:0}}
+ @keyframes review-note{0%,100%{opacity:0;transform:translateY(9px)}18%,88%{opacity:1;transform:translateY(0px)}}
+ @keyframes write-note{0%,15%,100%{stroke-dashoffset:28}44%,89%{stroke-dashoffset:0}}
+ @keyframes deliver{0%,100%{transform:translateY(-7px)}30%{transform:translateY(7px)}48%,74%{transform:translateY(0px)}}
+ @keyframes rays{0%,100%{opacity:.12}30%{opacity:1}59%{opacity:.24}}
+ @keyframes received{0%,24%,100%{stroke-dashoffset:60}52%,80%{stroke-dashoffset:0}}
+ @keyframes spin-tray{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+ @keyframes clock-hand{0%,100%{transform:rotate(0deg)}16%,23%{transform:rotate(30deg)}42%,67%{transform:rotate(60deg)}}
+ @keyframes light-wave{0%,100%{transform:translateX(0) scale(1);opacity:.2}50%{transform:translateX(-3%) scale(1.06);opacity:.39}}
+ @keyframes signal-phase{0%{background-position:140% 0}39%,100%{background-position:-40% 0}}
 }

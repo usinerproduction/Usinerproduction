@@ -15,6 +15,7 @@ function notify(message){
  timer=setTimeout(()=>$('status').hidden=true,8500);
 }
 function clear(){
+ stageObserver?.disconnect();
  document.getElementById('audience')?.remove();
  generation++;view='studio';session=null;state=null;current=null;clearTimeout(expiry);clearTimeout(fileExpiry);
  $('project').replaceChildren();$('projects').replaceChildren();
@@ -136,6 +137,17 @@ function chapterStatus(index,files){
  if(index===3)return ['review',files.some(f=>f.kind==='preview'&&available(f))?'Aperçu à valider':'En validation'];
  return [['confirmed','Projet confirmé'],['shoot','Tournage en cours'],['edit','Montage en cours']][index]
 }
+const motion=$('phase-motion');
+let paused=false;
+motion.onclick=()=>{
+ paused=!paused;
+ $('desk').classList.toggle('motion-paused',paused);
+ motion.title=paused?'Relancer les animations':'Mettre les animations en pause';
+ motion.setAttribute('aria-label',motion.title)
+};
+const stageObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const entry of entries)entry.target.classList.toggle('out-of-view',!entry.isIntersecting)
+}):null;
 function stageArt(target,phase){
  const ns='http://www.w3.org/2000/svg';
  function add(tag,attrs,parent=svg){
@@ -152,10 +164,11 @@ function stageArt(target,phase){
   panel(53,31,90,58,5);
   line('M54 39L98 68L142 39M54 84L84 59M112 59L142 84',.56);
   add('circle',{cx:138,cy:33,r:19,fill:'var(--shade)'});
+  circle(138,33,19,0,'echo');
   const tick=line('M129 33l6 6 12-13',1,'ink-check');tick.setAttribute('pathLength','1')
  }else if(phase==='shoot'){
   line('M41 14H24V31M155 14H172V31M24 81V98H41M172 81V98H155');
-  circle(98,56,36,.32);circle(98,56,29);circle(98,56,12,.53);
+  circle(98,56,36,.32);circle(98,56,29);circle(98,56,12,.53,'aperture');
   const lens=add('g',{class:'lens'});
   for(let i=0;i<6;i++)add('path',{d:'M98 27L113 56',transform:'rotate('+i*60+' 98 56)'},lens);
   add('circle',{cx:45,cy:33,r:4,fill:'currentColor',class:'record'});
@@ -170,20 +183,22 @@ function stageArt(target,phase){
   line('M98 19V99M92 13h12l-6 7z',1,'scrub')
  }else if(phase==='review'){
   panel(32,16,117,77,6);
-  line('M47 80H109M47 80H74',.5);
+  line('M47 80H109',.4);
+  line('M47 80H109',1,'play-line');
   add('path',{d:'M78 34l24 15-24 15z',fill:'currentColor','fill-opacity':.26});
   const note=add('g',{class:'comment'});
   add('path',{d:'M122 54h38q6 0 6 6v20q0 6-6 6h-20l-14 11V86h-4q-6 0-6-6V60q0-6 6-6z',fill:'var(--shade)'},note);
-  add('path',{d:'M127 65h27M127 74h17'},note)
+  add('path',{d:'M127 65h27M127 74h17',class:'reply'},note)
  }else{
   line('M30 50H18M38 61H27M166 50H178M158 61H169',.45);
   line('M46 63l12-20h9M150 63l-12-20h-9',.7);
   add('path',{d:'M46 63H78l7 10h26l7-10h32v20q0 8-8 8H54q-8 0-8-8z',fill:'currentColor','fill-opacity':.15});
   if(phase==='ready'){
    line('M98 12v45M82 42l16 16 16-16',1,'drop');
-   line('M67 21l10 10M129 21l-10 10',.52)
+   line('M67 21l10 10M129 21l-10 10',.52,'rays');
+   line('M69 83h58',.7,'receipt')
   }else if(phase==='expired'){
-   circle(98,34,21);line('M98 21v14l9 5')
+   circle(98,34,21);line('M98 34l9 5');line('M98 34V21',1,'minute')
   }else{
    circle(98,34,20,.26);line('M98 14a20 20 0 0 1 19 26',1,'prepare')
   }
@@ -194,7 +209,7 @@ function drawStage(parent,index,files){
  parent.dataset.phase=phase;
  const stage=node(parent,'div',null,'stage');
  node(stage,'span',label);
- stageArt(stage,phase)
+ stageArt(stage,phase);stageObserver?.observe(parent)
 }
 
 function lightTrace(parent,stage){
@@ -223,6 +238,7 @@ function layout(){
  const preview=!!state.admin&&view==='client',admin=!!state.admin&&!preview,stats=!!state.admin&&view==='audience';
  $('desk').dataset.view=stats?'audience':admin?'studio':'client';
  $('heading').textContent=admin?'Studio':'Espace client';
+ motion.hidden=stats||!current;
  $('metrics').hidden=!admin;
  $('metrics').textContent=stats?'Projets':'Audience';
  $('metrics').setAttribute('aria-pressed',String(stats));
@@ -241,6 +257,7 @@ $('metrics').onclick=()=>{
  view=view==='audience'?'studio':'audience';layout()
 };
 function render(){
+ stageObserver?.disconnect();
  clearTimeout(fileExpiry);
  const project=state.projects.find(p=>p.id===current);
  const root=$('project');root.replaceChildren();
@@ -259,6 +276,8 @@ function render(){
  if(state.admin)studio(node(root,'div',null,'studio-panel'),p);
 }
 function paintProject(root,p){
+ const oldBanner=root.querySelector('.banner');
+ if(oldBanner)stageObserver?.unobserve(oldBanner);
  root.replaceChildren();
  const banner=node(root,'section',null,'banner');
  lightTrace(banner,p.stage);
