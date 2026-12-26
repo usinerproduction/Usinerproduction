@@ -4,7 +4,7 @@ const stages=['Projet confirmé','Tournage','Montage','Validation','Livraison'];
 const kinds={original:'Film original',preview:'Aperçu',document:'Document'};
 const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&key.startsWith('sb_publishable_');
 const home='https://usinerproduction.fr/espace-client/';
-let session,state,current,timer,expiry,generation=0,view='studio';
+let session,state,current,timer,expiry,fileExpiry,generation=0,view='studio';
 $('waiting').hidden=ready;
 $('access').hidden=!ready;
 
@@ -16,7 +16,7 @@ function notify(message){
 }
 function clear(){
  document.getElementById('audience')?.remove();
- generation++;view='studio';session=null;state=null;current=null;clearTimeout(expiry);
+ generation++;view='studio';session=null;state=null;current=null;clearTimeout(expiry);clearTimeout(fileExpiry);
  $('project').replaceChildren();$('projects').replaceChildren();
  $('desk').hidden=$('quit').hidden=true;
  $('gate').hidden=$('signin').hidden=false;
@@ -125,6 +125,78 @@ function mark(parent,name){
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
  path.setAttribute('d',icons[name]||icons.document);svg.append(path);parent.prepend(svg)
 }
+const available=file=>file.available&&Date.parse(file.expires)>Date.now();
+function chapterStatus(index,files){
+ if(index===4){
+  const films=files.filter(f=>f.kind==='original');
+  if(films.some(available))return ['ready','Film disponible'];
+  if(films.length)return ['expired','Lien expiré'];
+  return ['pending','Livraison en préparation']
+ }
+ if(index===3)return ['review',files.some(f=>f.kind==='preview'&&available(f))?'Aperçu à valider':'En validation'];
+ return [['confirmed','Projet confirmé'],['shoot','Tournage en cours'],['edit','Montage en cours']][index]
+}
+function stageArt(target,phase){
+ const ns='http://www.w3.org/2000/svg';
+ function add(tag,attrs,parent=svg){
+  const el=document.createElementNS(ns,tag);
+  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+  parent.append(el);return el
+ }
+ const svg=add('svg',{class:'stage-art',viewBox:'0 0 196 112',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},target);
+ const line=(d,opacity=1,cls='')=>add('path',{d,opacity,class:cls});
+ const panel=(x,y,width,height,rx=4,alpha=.09)=>add('rect',{x,y,width,height,rx,fill:'currentColor','fill-opacity':alpha});
+ const circle=(cx,cy,r,opacity=1,cls='')=>add('circle',{cx,cy,r,opacity,class:cls});
+ if(phase==='confirmed'){
+  line('M57 83H42V23H118V30M36 17H30V31M151 94H163V82',.44);
+  panel(53,31,90,58,5);
+  line('M54 39L98 68L142 39M54 84L84 59M112 59L142 84',.56);
+  add('circle',{cx:138,cy:33,r:19,fill:'var(--shade)'});
+  const tick=line('M129 33l6 6 12-13',1,'ink-check');tick.setAttribute('pathLength','1')
+ }else if(phase==='shoot'){
+  line('M41 14H24V31M155 14H172V31M24 81V98H41M172 81V98H155');
+  circle(98,56,36,.32);circle(98,56,29);circle(98,56,12,.53);
+  const lens=add('g',{class:'lens'});
+  for(let i=0;i<6;i++)add('path',{d:'M98 27L113 56',transform:'rotate('+i*60+' 98 56)'},lens);
+  add('circle',{cx:45,cy:33,r:4,fill:'currentColor',class:'record'});
+  line('M145 83h12M151 77v12M32 56H44M152 56H164',.64)
+ }else if(phase==='edit'){
+  for(let i=0;i<25;i++)line('M'+(26+i*6)+' 18v'+(i%4?3:6),.42);
+  for(const [x,y,w,a] of [[26,31,48,.12],[78,31,61,.38],[143,31,27,.1],[26,52,21,.29],[51,52,46,.12],[101,52,69,.19]])panel(x,y,w,16,2,a);
+  for(let i=0;i<49;i++){
+   const h=2+Math.abs(Math.sin(i*.32)*Math.cos(i*.86))*8;
+   line('M'+(26+3*i)+' '+(85-h)+'v'+2*h,.68)
+  }
+  line('M98 19V99M92 13h12l-6 7z',1,'scrub')
+ }else if(phase==='review'){
+  panel(32,16,117,77,6);
+  line('M47 80H109M47 80H74',.5);
+  add('path',{d:'M78 34l24 15-24 15z',fill:'currentColor','fill-opacity':.26});
+  const note=add('g',{class:'comment'});
+  add('path',{d:'M122 54h38q6 0 6 6v20q0 6-6 6h-20l-14 11V86h-4q-6 0-6-6V60q0-6 6-6z',fill:'var(--shade)'},note);
+  add('path',{d:'M127 65h27M127 74h17'},note)
+ }else{
+  line('M30 50H18M38 61H27M166 50H178M158 61H169',.45);
+  line('M46 63l12-20h9M150 63l-12-20h-9',.7);
+  add('path',{d:'M46 63H78l7 10h26l7-10h32v20q0 8-8 8H54q-8 0-8-8z',fill:'currentColor','fill-opacity':.15});
+  if(phase==='ready'){
+   line('M98 12v45M82 42l16 16 16-16',1,'drop');
+   line('M67 21l10 10M129 21l-10 10',.52)
+  }else if(phase==='expired'){
+   circle(98,34,21);line('M98 21v14l9 5')
+  }else{
+   circle(98,34,20,.26);line('M98 14a20 20 0 0 1 19 26',1,'prepare')
+  }
+ }
+}
+function drawStage(parent,index,files){
+ const [phase,label]=chapterStatus(index,files);
+ parent.dataset.phase=phase;
+ const stage=node(parent,'div',null,'stage');
+ node(stage,'span',label);
+ stageArt(stage,phase)
+}
+
 function lightTrace(parent,stage){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 800 320');svg.setAttribute('class','trace');
@@ -132,7 +204,7 @@ function lightTrace(parent,stage){
  for(let i=0;i<52;i++){
   const t=i/51,path=document.createElementNS(ns,'path');
   path.setAttribute('d','M-30 '+(225+135*t)+' C250 '+(320-430*t)+' 350 '+(-135+stage*16+550*t)+' 850 '+(72-225*t));
-  path.setAttribute('stroke',i%5===0?'#ffe9c7':'#dfa56a');
+  path.setAttribute('stroke','var(--tint)');
   path.setAttribute('stroke-opacity',String(.14+.46*Math.sin(t*Math.PI)));
   path.setAttribute('stroke-width',i%5===0?'1.35':'.82');svg.append(path)
  }
@@ -169,6 +241,7 @@ $('metrics').onclick=()=>{
  view=view==='audience'?'studio':'audience';layout()
 };
 function render(){
+ clearTimeout(fileExpiry);
  const project=state.projects.find(p=>p.id===current);
  const root=$('project');root.replaceChildren();
  if(!project&&view==='client')view='studio';
@@ -181,10 +254,16 @@ function render(){
   return;
  }
  const p=project;
+ const surface=node(root,'div',null,'project-view');
+ paintProject(surface,p);
+ if(state.admin)studio(node(root,'div',null,'studio-panel'),p);
+}
+function paintProject(root,p){
+ root.replaceChildren();
  const banner=node(root,'section',null,'banner');
  lightTrace(banner,p.stage);
- const stage=node(banner,'div',null,'stage');
- node(stage,'span',stages[p.stage]);
+ drawStage(banner,p.stage,p.files);
+ root.dataset.phase=banner.dataset.phase;
  node(banner,'h2',p.title);
  const steps=node(banner,'ol',null,'steps');
  steps.setAttribute('aria-label','Avancement du projet');
@@ -208,7 +287,8 @@ function render(){
   node(info,'strong',item.label);
   const meta=[kinds[item.kind]];
   if(item.bytes>0)meta.push(formatSize(item.bytes));
-  const valid=item.available&&Date.parse(item.expires)>Date.now();
+  const valid=available(item);
+  row.dataset.kind=item.kind;row.dataset.available=String(!!valid);
   if(valid){
    const date=new Date(item.expires).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
    meta.push('Avant le '+date)
@@ -229,8 +309,15 @@ function render(){
   },'link warn staff-action');
  }
  const contact=node(root,'div',null,'project-contact');
- studioMail(contact,'Écrire au studio','À propos de '+p.title);
- if(state.admin)studio(node(root,'div',null,'studio-panel'),p);
+ const reviewing=p.stage===3&&p.files.some(f=>f.kind==='preview'&&available(f));
+ studioMail(contact,reviewing?'Donner mon avis':'Écrire au studio',(reviewing?'Mon avis sur ':'À propos de ')+p.title);
+ // Ne pas reconstruire les formulaires du studio quand un transfert arrive à échéance.
+ const next=p.files.reduce((at,f)=>available(f)?Math.min(at,Date.parse(f.expires)):at,Infinity);
+ if(Number.isFinite(next))fileExpiry=setTimeout(()=>{
+  if(!state||current!==p.id)return;
+  paintProject(root,p);
+  if(state.admin)root.parentNode.querySelector('.studio-panel select[name="stage"]')?.onchange?.()
+ },Math.min(2147483000,Math.max(1,next-Date.now()+30)));
 }
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 function section(root,title,html,opened=false){
@@ -303,7 +390,15 @@ function studio(root,p){
   <button class="outline">Enregistrer</button>`);
  edit.elements.title.value=p.title;edit.elements.note.value=p.note;
  stages.forEach((s,i)=>edit.elements.stage.add(new Option(s,String(i))));
- edit.elements.stage.value=String(p.stage);submit(edit,data=>save('edit',data));
+ const sample=document.createElement('div');sample.className='phase-sample';
+ edit.elements.stage.closest('label').after(sample);
+ edit.elements.stage.onchange=()=>{
+  sample.replaceChildren();
+  drawStage(sample,Number(edit.elements.stage.value),p.files)
+ };
+ edit.elements.stage.value=String(p.stage);
+ edit.elements.stage.onchange();
+ submit(edit,data=>save('edit',data));
  button(root,'Supprimer le projet',async()=>{
   if(confirm('Supprimer définitivement le suivi, les accès et les liens de « '+p.title+' » ? Les transferts SwissTransfer ne seront pas supprimés.'))await save('delete',{});
  },'link warn');

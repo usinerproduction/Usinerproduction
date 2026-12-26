@@ -178,11 +178,10 @@ form{grid-template-columns:minmax(0,1fr)}
 #desk #project .banner{
  position:relative;isolation:isolate;overflow:hidden;border-radius:16px;
  padding:clamp(24px,4.2vw,52px);
- background:radial-gradient(ellipse at 86% 15%,#6c482e80,transparent 58%),linear-gradient(112deg,#1d1b1b,#26211e 58%,#211d1c);
- box-shadow:inset 0 0 0 1px #ffdeb41a
+ 
+ 
 }
 .trace{position:absolute;pointer-events:none;z-index:-1;top:0;right:-4%;width:73%;height:auto;opacity:.8;mask-image:linear-gradient(to right,transparent 4%,black 85%);-webkit-mask-image:linear-gradient(to right,transparent 4%,black 85%)}
-.banner .stage{display:none}
 .banner h2{color:#fff8ed;font:400 clamp(38px,5vw,68px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.045em;max-width:78%;text-wrap:balance;margin:0;text-shadow:0 2px 18px #131110}
 .steps{padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;list-style:none;margin:clamp(44px,6.6vw,82px) 0 0}
 .steps li{font-size:clamp(12px,1.3vw,14px);line-height:1.35;color:#c2bcb6}
@@ -228,8 +227,6 @@ form{grid-template-columns:minmax(0,1fr)}
  #desk[data-view=client] aside select{max-width:none}
  #desk #project .banner{padding:26px 21px 24px;border-radius:13px}
  .trace{top:0;right:-12%;width:110%;opacity:.59}
- .banner .stage{display:flex;align-items:center;gap:8px;font-size:14px;color:#f6d5aa;margin-bottom:17px;font-weight:550}
- .stage:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
  .banner h2{font-size:clamp(33px,8.2vw,46px);max-width:100%}
  .steps{gap:5px;margin-top:33px}
  .steps li{font-size:0}
@@ -269,3 +266,61 @@ form{grid-template-columns:minmax(0,1fr)}
             radial-gradient(ellipse at 84% 38%,#ffda9226,transparent 31%);
 }
 @media(prefers-reduced-motion:reduce){.cover .ambient{display:none}}
+
+/* Identité visuelle des étapes de production. */
+[data-phase=confirmed]{--tint:#ffdcab;--shade:#372c21;--aura:#9c724b59}
+[data-phase=shoot]{--tint:#ffae91;--shade:#3a2322;--aura:#da594646}
+[data-phase=edit]{--tint:#9fd6ff;--shade:#192e43;--aura:#3979c751}
+[data-phase=review]{--tint:#d7c0ff;--shade:#302943;--aura:#8451bf4a}
+[data-phase=pending]{--tint:#ffd59e;--shade:#392d1e;--aura:#af83453b}
+[data-phase=ready]{--tint:#97eac6;--shade:#14352c;--aura:#27b68443}
+[data-phase=expired]{--tint:#f5ba9d;--shade:#342829;--aura:#c0754a34}
+#desk #project .banner,.phase-sample{
+ background:radial-gradient(ellipse at 87% 14%,var(--aura),transparent 58%),linear-gradient(112deg,#18191e,var(--shade));
+ box-shadow:inset 0 0 0 1px #ffffff12
+}
+.banner .trace{top:auto;bottom:0;right:-7%;width:79%;opacity:.29}
+.banner .stage,.phase-sample .stage{display:flex;align-items:center;justify-content:space-between;color:var(--tint);gap:10px;font-size:14px;line-height:1.32;font-weight:550;margin-bottom:16px}
+.stage span{display:inline-flex;align-items:center;gap:9px}
+.stage span:before{content:'';display:block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.stage-art{display:block;flex-shrink:0;width:clamp(128px,19vw,210px);height:auto;overflow:visible}
+.banner .stage-art{position:absolute;right:4%;top:clamp(22px,3.8vw,48px)}
+.banner h2{max-width:71%}
+.steps{margin-top:clamp(38px,5vw,62px)}
+.steps .done:before{background:var(--tint);opacity:.52}
+.steps [aria-current]{color:var(--tint)}
+.steps [aria-current]:before{background:var(--tint);box-shadow:none}
+.project-view .studio-note{border-color:var(--tint)}
+.project-view :is(.studio-note h3,.mail-studio){color:var(--tint)}
+.project-view .file-mark{color:var(--tint);background:var(--shade)}
+.delivery[data-available=false] .file-mark{background:#242427;color:#c4c3c4}
+#desk .project-view[data-phase=ready] .download.primary,
+#desk .project-view[data-phase=review] [data-kind=preview] .download{
+ background:var(--tint);border-color:transparent;color:#101916
+}
+#desk .project-view .download:hover{filter:brightness(1.09)}
+.phase-sample{border-radius:10px;padding:12px 16px}
+.phase-sample .stage{margin:0}
+.phase-sample .stage-art{width:clamp(76px,22vw,120px)}
+@media(max-width:680px){
+ .banner .stage{margin:0 0 12px}
+ .banner .stage-art{position:static;width:clamp(84px,25vw,132px);margin:-7px -6px -4px 0}
+ .banner h2{max-width:100%}
+ .steps{margin-top:28px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .stage-art .ink-check{stroke-dasharray:1;animation:draw-check .7s ease-out .15s backwards}
+ .stage-art .lens{transform-origin:98px 56px;animation:open-lens 1.4s ease-out}
+ .stage-art .record{animation:tally 1.45s ease-in-out 3}
+ .stage-art .scrub{animation:move-head 3.6s ease-in-out}
+ .stage-art .comment{animation:review-note .65s ease-out both}
+ .stage-art .drop{animation:deliver .9s ease-out .1s 2 backwards}
+ .stage-art .prepare{transform-origin:98px 34px;animation:spin-tray 1.4s ease-in-out 2}
+ @keyframes draw-check{from{stroke-dashoffset:1}}
+ @keyframes open-lens{from{transform:rotate(-60deg)}}
+ @keyframes tally{50%{opacity:.23}}
+ @keyframes move-head{from{transform:translateX(-62px)}65%{transform:translateX(58px)}}
+ @keyframes review-note{from{opacity:0;transform:translate(0,9px)}}
+ @keyframes deliver{0%{opacity:0;transform:translateY(-9px)}60%{opacity:1;transform:translateY(3px)}}
+ @keyframes spin-tray{to{transform:rotate(360deg)}}
+}
