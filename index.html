@@ -2083,6 +2083,56 @@ if(window.usinerMotion?.enabled()===false){
  </section>
 
   <!-- PORTFOLIO -->
+<style>
+#portfolio .filter-bar{display:grid;position:sticky;top:76px;z-index:6;background:#0e0e10;padding:6px;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:1080px;margin:0 auto 30px;scroll-margin-top:94px}
+#portfolio .filter-btn{color:#d8d1c9;padding:5px 2px;letter-spacing:0;font:500 clamp(11px,1vw,14px)/1.2 Inter,Arial,sans-serif;min-height:44px;background:#ffffff09;margin:0;text-transform:none;border-radius:4px;animation:none}
+#portfolio .filter-btn:after,#portfolio .portfolio-cat-title:after,#portfolio .portfolio-cat-desc{display:none}
+#portfolio .filter-btn:hover{background:#ffffff19}
+#portfolio .filter-btn.active{background:#f2d5ae;color:#141110}
+#portfolio .portfolio-category{max-width:980px;margin-inline:auto;scroll-margin-top:190px}
+#portfolio .portfolio-cat-header{display:grid;align-items:center;grid-template-columns:auto 1fr 36%;gap:0 16px;grid-template-rows:auto;padding:16px clamp(14px,3vw,34px);border-block:1px solid #fff2;background:linear-gradient(112deg,#ffffff08,transparent);margin:0 0 18px}
+#portfolio .portfolio-cat-label{grid-row:1;color:#d9b786;font:500 13px/1.2 monospace;padding:0}
+#portfolio .portfolio-cat-title{font-size:clamp(23px,3vw,37px);letter-spacing:.025em;line-height:1.04;grid-area:1/2}
+#portfolio .portfolio-cat-header .studio-art{grid-column:3;grid-row:1}
+#portfolio .portfolio-cat-header .save-studio{grid-column:2/-1;margin:8px 0 0;width:fit-content}
+#portfolio .studio-contact{display:flex;align-items:center;min-height:46px;color:#edc896;font:500 15px/1.4 Inter,Arial,sans-serif;width:fit-content;text-decoration:none}
+#portfolio .studio-contact:hover{text-decoration:underline}
+.studio-art{position:relative;display:grid;place-items:center;isolation:isolate;color:var(--ink);overflow:hidden;pointer-events:none}
+.studio-art:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,currentColor,transparent 71%);opacity:.14}
+.studio-art svg{display:block;width:100%;height:auto;max-height:132px}
+#us-info>.studio-art{margin:8px 0 20px;border-block:1px solid #fff2}
+#us-info>.studio-art svg{max-height:100px}
+#us-info .studio-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#us-info .studio-choice{background:#ffffff06;border:1px solid #ffffff20;padding:7px 5px 12px;color:#fff4e8;font:500 14px/1.3 Inter,Arial,sans-serif;min-height:72px;border-radius:5px}
+#us-info .studio-choice:hover,#us-info .studio-choice:focus-visible{background:#ffffff12;border-color:#e4c28e}
+#us-info .studio-choice:last-child{grid-column:1/-1;min-height:44px;padding:12px}
+#us-info .studio-choice .studio-art svg{height:clamp(32px,6vh,60px)}
+#us-game #us-films{padding-inline:15px;color:#ffe0b6;border-color:#ffdc9966;font-weight:600}
+#us-info .category-return{display:block;font:500 14px/1.4 Inter,Arial,sans-serif;color:#f1ce9b;margin-top:12px;width:100%}
+@media(max-width:950px){#portfolio .filter-bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){#us-game .us-brand{display:none}#us-game #us-exit span,#us-game #us-map span{display:none}
+#portfolio .portfolio-cat-header{grid-template-columns:1fr 38%;gap:5px;padding:14px 6px}
+#portfolio .portfolio-cat-label{display:none}#portfolio .portfolio-cat-title{grid-column:1;font-size:clamp(18px,5.1vw,26px)}
+#portfolio .portfolio-cat-header .studio-art{grid-column:2}
+#portfolio .portfolio-cat-header .save-studio{grid-column:1/-1}
+#portfolio .filter-btn{font-size:clamp(10px,2.85vw,13px);overflow-wrap:anywhere}}
+@media(max-height:560px){#portfolio .filter-bar{position:relative;top:auto}}@media(max-width:365px){#portfolio .filter-bar{grid-template-columns:repeat(4,minmax(0,1fr))}#us-game #us-films{padding-inline:9px}}
+@keyframes stBeat{0%,100%{transform:scaleY(1)}42%{transform:scaleY(.21)}72%{transform:scaleY(.74)}}
+@keyframes stRing{from{transform:translateX(var(--x)) scale(.76);opacity:0}}
+@keyframes stSpark{0%{opacity:0;transform:scale(.1)}65%{transform:scale(1.45)}}
+@keyframes stBeam{from{transform:rotate(-26deg);opacity:0}55%{transform:rotate(15deg);opacity:.42}}
+@keyframes stRise{from{transform:scaleY(0)}}
+@keyframes stSun{from{transform:translateY(60px)}}
+@keyframes stRidge{from{transform:translate(24px,22px);opacity:0}}
+@keyframes stRoute{from{stroke-dashoffset:1}}
+@keyframes stCut{from{transform:translateY(105px)}70%{transform:translateY(-5px)}}
+.studio-art :is(.beat,.spark,.beam,.rise){transform-box:fill-box;transform-origin:center}
+.studio-art .beam{transform-origin:top}.studio-art .rise{transform-origin:bottom}
+@media(prefers-reduced-motion:no-preference){
+.cinema-on .studio-art.playing :is(.beat,.ring,.spark,.beam,.rise,.sun,.ridge,.route,.cut){animation:var(--anim) var(--dur,.96s) cubic-bezier(.2,.7,.25,1) var(--d,0ms) var(--count,1) backwards}
+.studio-art .beat{--anim:stBeat;--dur:.56s;--count:3}.studio-art .ring{--anim:stRing;--dur:1.25s}.studio-art .spark{--anim:stSpark;--d:.85s}.studio-art .beam{--anim:stBeam;--dur:1.55s}.studio-art .rise{--anim:stRise}.studio-art .sun{--anim:stSun;--dur:1.6s}.studio-art .ridge{--anim:stRidge}.studio-art .route{--anim:stRoute;--dur:1.55s}.studio-art .cut{--anim:stCut;--dur:.68s}
+}
+</style>
   <section id="portfolio">
     <p class="section-label reveal" data-i18n="section-portfolio-label">Réalisations</p>
     <h2 class="section-title reveal" data-i18n="section-portfolio-title">PORTFOLIO</h2>
@@ -2296,6 +2346,33 @@ if(window.usinerMotion?.enabled()===false){
   </dialog>
   <script src="videos.js?v=fragments"></script>
   <script>
+const StudioArt=(()=>{
+const palette={clips:'#c2aaff',mariages:'#ffda9d',evenements:'#ff936e',entreprises:'#89caff',voyage:'#8ddfca',courtes:'#ffa8a2',reseaux:'#a2baff'};
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+function make(key){
+ const root=document.createElement('div');
+ root.className='studio-art';
+ root.setAttribute('aria-hidden','true');
+ root.style.setProperty('--ink',palette[key]);
+ let art='';
+ if(key==='clips')art=repeat(43,i=>{
+ const h=7+Math.abs(Math.sin(i*.48)*Math.cos(i*.175))*75;
+ return '<rect class="beat" x="'+(18+i*6.2)+'" y="'+(54-h/2)+'" width="3" height="'+h+'" rx="1.5" style="--d:'+i*19+'ms"/>'
+ });
+ if(key==='mariages')art=repeat(2,i=>'<g class="ring" style="--x:'+(i?76:-76)+'px">'+repeat(3,j=>'<circle cx="'+(126+i*44)+'" cy="54" r="'+(34+j*2)+'" fill="none" stroke="currentColor" stroke-width="'+(j===1?2.1:.65)+'" opacity="'+(j===1?1:.55)+'"/>')+'</g>')+'<path class="spark" fill="#fff6e3" d="M148 9l2 13 12 2-12 2-2 12-2-12-12-2 12-2z"/>';
+ if(key==='evenements')art=repeat(7,i=>'<g transform="translate('+(49+i*33)+' 11) rotate('+(i-3)*11+')"><path class="beam" style="--d:'+i*77+'ms" d="M-2 0H2L28 101H-28Z" opacity=".21"/><rect x="-4" width="8" height="3" rx="1"/></g>')+repeat(32,i=>'<circle cx="'+(6+i*9)+'" cy="'+(93+7*Math.sin(i*i))+'" r="1" opacity=".65"/>');
+ if(key==='entreprises')art=repeat(10,i=>{
+ const x=24+i*24,y=19+Math.round(23+22*Math.cos(i*1.35));
+ return '<g transform="translate('+x+' '+y+')"><g class="rise" style="--d:'+i*56+'ms"><path d="M0 100V0l18-7v107" opacity=".28"/><path fill="none" stroke="currentColor" d="M0 100V0l18-7v107M6 100V-2M12 100V-4"/></g></g>'
+ });
+ if(key==='voyage')art='<circle class="sun" cx="197" cy="40" r="25" opacity=".85"/>'+repeat(3,i=>'<path class="ridge" style="--d:'+i*145+'ms" stroke="currentColor" fill="#101c21" d="M-20 110'+repeat(18,j=>'L'+(j*21-18)+' '+(54+i*18+14*Math.cos(j*.85+i*2)+7*Math.sin(j*37)))+'V120H-20Z"/>')+'<path class="route" pathLength="1" stroke="#fff" fill="none" stroke-dasharray="1" d="M34 69Q120 -19 257 30"/><circle cx="257" cy="30" r="3" fill="#fff"/>';
+ if(key==='courtes')art=repeat(5,i=>'<g transform="translate('+(23+i*52)+' 0)"><g class="cut" style="--d:'+i*94+'ms"><rect y="16" width="43" height="76" rx="4" fill="none" stroke="currentColor"/><path opacity=".3" d="M4 20h35v38L4 83Z"/><path d="M17 46l12 8-12 8Z"/></g></g>');
+ if(key==='reseaux')art='<path class="route" fill="none" stroke="currentColor" pathLength="1" stroke-dasharray="1" d="M27 67L77 30 145 54 220 21 265 69 189 84 145 54 99 86Z"/>'+[[27,67],[77,30],[145,54],[220,21],[265,69],[189,84],[99,86]].map(([x,y],i)=>'<circle class="spark" style="--d:'+i*95+'ms" cx="'+x+'" cy="'+y+'" r="'+(i===2?9:4)+'"/>').join('');
+ root.innerHTML='<svg viewBox="0 0 296 108" fill="currentColor" aria-hidden="true">'+art+'</svg>';
+ return root
+}
+return {make}
+})();
 // Préparer un brouillon local. Le navigateur confie l'envoi au logiciel de messagerie.
 const UsinerContact=(()=>{
  const email='usinerproduction@gmail.com';
@@ -2601,6 +2678,23 @@ function watch(items,title){
       create(text,'span','portfolio-name',f.title);
     })
   }
+const headers=document.querySelectorAll('#portfolio .portfolio-cat-header');
+const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+ for(const e of entries)e.target.classList.toggle('playing',e.isIntersecting)
+},{threshold:.2}):null;
+for(const header of headers){
+ const card=header.closest('[data-category]'),cat=card.dataset.category;
+ const deco=StudioArt.make(cat);header.append(deco);
+ if(observer)observer.observe(deco);else deco.classList.add('playing');
+ if(card.hidden){
+  const ask=document.querySelector('.svc-ask[data-email="'+cat+'"]');
+  if(!ask)continue;
+  card.hidden=false;
+  document.querySelector('[data-filter="'+cat+'"]').hidden=false;
+  const link=ask.cloneNode(true);link.className='studio-contact';link.querySelector('svg')?.remove();
+  card.querySelector('.portfolio-grid').replaceWith(link)
+ }
+}
   return {list,trips,locations,watch};
 })();
   </script>
@@ -2612,6 +2706,7 @@ function watch(items,title){
       <span>USINER<small>INTERACTIVE</small></span>
     </div>
     <div class="us-spacer"></div>
+<button id="us-films" class="us-tool" type="button" aria-haspopup="dialog">Films</button>
     <button id="us-photo" class="us-tool" type="button" aria-label="Mode photo" title="Mode photo" aria-haspopup="dialog">
  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Z"/><circle cx="12" cy="13" r="4.3"/><path d="M18 9h1.8"/></svg>
  </button>
@@ -2661,7 +2756,7 @@ let en=false,active=false,loopId=0,zone=-1,near=-1,prev=0;
 let messageUntil=0,heard=false,audioCtx=null,lastDraw='',seen=false;
 
 const tr=(a,b)=>en?b:a;
-const nameOf=i=>rooms[i].querySelector('.portfolio-cat-title').textContent.replace('🌍','').trim();
+const nameOf=i=>(i===6?shortsRoom:rooms[i]).querySelector('.portfolio-cat-title').textContent.trim();
 const number=n=>String(n+1).padStart(2,'0');
 
 const visitsKey='usiner-hangar-v2';
@@ -7022,7 +7117,7 @@ function open(){
  by('exit').setAttribute('aria-label',tr('Quitter','Exit'));stick.setAttribute('aria-label',tr('Joystick de déplacement','Movement joystick'));
  audioLabel();sizeGame();place(4);change('walk');
  glide=lowMotion?0:1.15;if(trailStart()){openTrail(0)}else draw();
- if(!seen&&!trailStart())msg(fineMouse.matches?tr('Bouge la souris pour marcher. Ramène-la au centre pour t’arrêter.','Move the mouse to walk. Center it to stop. Find chests on the map.'):tr('Marche avec le joystick. Le plan indique les coffres.','Use the joystick to explore. Find chests on the map.'),5);
+ if(!seen&&!trailStart())msg(fineMouse.matches?tr('Souris ou ZQSD pour marcher.','Mouse or WASD to walk.'):tr('Utilise le joystick pour marcher.','Use the joystick to walk.'),3);
  seen=true;screen.focus({preventScroll:true});prev=performance.now();lastRender=-1;loopId=requestAnimationFrame(run)
 }
 
@@ -7258,7 +7353,7 @@ function siteChart(){
 }
 function showMap(){
  modal(tr('Plan de la base','Base map'),tr('Hangars et sentiers','Forest   /   Travel archive'));
- addNode('p',tr('Les films sont dans les coffres verts. Pour éclairer les tours, suis le sentier et active les trois relais.','Follow the outer trail or choose a country. Green chests hold published films. Power up A, B and C to light the towers.'));
+
  siteChart();
  rooms.forEach((s,i)=>{if(i!==4)row(nameOf(i),number(i),(visited.has(i)?'✓   ':'')+(i===zone?tr('Ici','Here'):'→'),()=>teleport(i))});
  if(shortsRoom&&!shortsRoom.hidden)row(tr('Vidéos courtes','Short films'),'▶',tr('Portfolio ↗','Portfolio ↗'),()=>siteRoom(-1));
@@ -7274,31 +7369,71 @@ function siteRoom(i){
  section.style.scrollMarginTop='94px';section.tabIndex=-1;
  section.focus({preventScroll:true});section.scrollIntoView({block:'start',behavior:'instant'})
 }
-function enter(i){
- let room=rooms[i];visited.add(i);save();tone(163,.27,'triangle',.046);tone(247,.38,'sine',.04,.082);
- modal(nameOf(i),tr('Bâtiment ','Studio ')+number(i)+'   /   06');
- const service=document.querySelector('[data-i18n="svc-'+room.dataset.category+'-desc"]');
- const desc=service||room.querySelector('.portfolio-cat-desc');if(desc)addNode('p',desc.textContent.trim());
- if(room.hidden){
-   const contact=document.querySelector('[data-email="'+room.dataset.category+'"]');
-   if(contact)row(contact.textContent.trim(),'↗','E-MAIL',null,contact.href);
-   resume();return
+function filmMenu(){
+ modal(tr('Catégories','Categories'),'Portfolio');
+ const grid=addNode('div','','studio-list');
+ for(const i of [0,1,2,3,4,6,5]){
+  const room=i===6?shortsRoom:rooms[i];if(!room)continue;
+  const btn=addNode('button','','studio-choice',grid);btn.type='button';
+  if(i!==5){
+   const deco=StudioArt.make(room.dataset.category);
+   btn.append(deco);
+   btn.onmouseenter=btn.onfocus=()=>deco.classList.add('playing');
+   btn.onmouseleave=btn.onblur=()=>deco.classList.remove('playing')
+  }
+  addNode('span',i===6?tr('Vidéos courtes','Short films'):nameOf(i),'',btn);
+  btn.onclick=()=>enter(i)
  }
- if(i===4){boxGrid();films.forEach((f,j)=>row(f.title,'▶',tr('Voir','Play'),()=>travel(j)));resume();return}
- const items=Array.from(room.querySelectorAll('.portfolio-item'));
- for(const item of items){
-   const label=item.querySelector('.portfolio-name')?.textContent.trim();if(!label)continue;
-   const link=item.querySelector('a[href]')?.getAttribute('href');
- const movie=item.film?.url?item.film:null;
- if(i===5&&link){row(label,'↗',link.startsWith('mailto:')?'E-MAIL':'',null,link);continue}
-   if(movie){
-     row(label,'▶',tr('Voir','Play'),()=>playMovie(label,movie,i));
-   }else row(label,null,item.querySelector('.portfolio-tag')?.textContent.match(/20\d\d/)?.[0]||'')
- }
- const links=[tr('Voir les clips','Go to music videos'),tr('Voir les mariages','Go to weddings'),tr('Voir les événements','Go to events'),tr('Voir les entreprises','Go to brands'),tr('Explorer le globe','Explore the globe'),tr('Voir ma carte 3D','View my 3D card')];
-
- control(links[i]+'  ↗',()=>siteRoom(i));resume()
+ resume()
 }
+by('films').onclick=filmMenu;
+function enter(i){
+ const room=i===6?shortsRoom:rooms[i];
+ if(i<6){visited.add(i);save()}
+ tone(163,.27,'triangle',.046);tone(247,.38,'sine',.04,.082);
+ modal(i===6?tr('Vidéos courtes','Short films'):nameOf(i),'Portfolio');
+ const art=StudioArt.make(room.dataset.category);art.classList.add('playing');info.append(art);
+ if(i===5){
+  for(const item of room.querySelectorAll('.portfolio-item')){
+   const link=item.querySelector('a[href]'),label=item.querySelector('.portfolio-name')?.textContent.trim();
+   if(link&&label)row(label,'','',null,link.getAttribute('href'))
+  }
+ }else{
+  const movies=UsinerFilms.list.filter(f=>f.category===room.dataset.category);
+  for(const movie of movies)row(movie.title,'',tr('Voir','Play'),()=>playMovie(movie.title,movie,i));
+  if(!movies.length){
+   const contact=document.querySelector('.svc-ask[data-email="'+room.dataset.category+'"]');
+   row(contact?.textContent.trim()||tr('Me contacter','Contact me'),'','',null,UsinerContact.mail(room.dataset.category))
+  }
+ }
+ control(tr('Toutes les catégories','All categories'),filmMenu,'category-return');
+ resume()
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function playMovie(label,movie,i){
  modal(label,nameOf(i));
  Films.player(movie,info,document.documentElement.lang!=='en');
@@ -10703,13 +10838,13 @@ function createSpaceScene(){
 
     document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
     function restoreSection(id){
-      if(id!=='#voyage'&&id!=='#reseaux')return;
+  if(!['#voyage','#reseaux','#courtes'].includes(id))return;
       const section=document.querySelector(id);
       if(section && section.classList.contains('filter-hidden')){
         document.querySelector('[data-filter="all"]').click();
       }
     }
-    document.querySelectorAll('a[href="#voyage"],a[href="#reseaux"]').forEach(a=>a.addEventListener('click',()=>restoreSection(a.hash)));
+    document.querySelectorAll('a[href="#voyage"],a[href="#reseaux"],a[href="#courtes"]').forEach(a=>a.addEventListener('click',()=>restoreSection(a.hash)));
     window.addEventListener('hashchange',()=>restoreSection(location.hash));
     // Portfolio filters
     var filterBtns = document.querySelectorAll('.filter-btn');
@@ -10720,16 +10855,25 @@ function createSpaceScene(){
         btn.setAttribute('aria-pressed','true');
         btn.classList.add('active');
         var filter = btn.getAttribute('data-filter');
+
+  if(document.getElementById('portfolio').getBoundingClientRect().top<0)document.getElementById('portfolio').scrollIntoView({block:'start',behavior:'instant'});
         document.querySelectorAll('.portfolio-category').forEach(function(cat) {
           if (filter === 'all' || cat.getAttribute('data-category') === filter) {
             cat.classList.remove('filter-hidden');
+      if(filter!=='all'){
+        cat.classList.add('visible');
+        const art=cat.querySelector('.studio-art');
+        if(art){art.classList.remove('playing');void art.offsetWidth;art.classList.add('playing')}
+      }
           } else {
             cat.classList.add('filter-hidden');
           }
         });
       });
     });
-
+document.querySelectorAll('a[href="#portfolio"]').forEach(a=>a.addEventListener('click',()=>{
+ if(!document.querySelector('[data-filter="all"]').classList.contains('active'))document.querySelector('[data-filter="all"]').click()
+}));
     // ── Language Toggle (EN/FR) ──
     var translations = {
       fr: {
