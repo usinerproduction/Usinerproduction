@@ -2855,7 +2855,7 @@ let floorCache,moving=false,lastPose='',settled=0;
 function runway(){
  if(!surface)surface=material();
  const {noise}=surface;
- const scale=moving?min(1,(lightMode?410:614)/W,(lightMode?410:614)/H):min(1,1380/W,1380/H),w=round(W*scale),h=round(H*scale);
+ const scale=min(1,(idleCapture?1380:lightMode?640:860)/max(W,H)),w=round(W*scale),h=round(H*scale);
  const id=[W,H,cam.x,cam.z,cam.y,cam.pitch,cam.yaw].map(v=>round(v*5000)).join(' ');
  if(!floorCache||floorCache.cv.width!==w||floorCache.cv.height!==h){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -2875,6 +2875,8 @@ function runway(){
    if(forward>112)continue;
    let X=cam.x+forward*S-dx*w*.5,Z=cam.z+forward*C-dz*w*.5;
    let baseR=9+forward*.28,baseG=14+forward*.5,baseB=21+forward*.74;
+   const detail=1/(1+(d*d*47/(f*cam.y))**2);
+   const broad=1/(1+(d*d*6/(f*cam.y))**2);
    const row=[];
    for(let [L,F,R,G,B] of kLights){
     if(F<.2)continue;
@@ -2892,13 +2894,13 @@ function runway(){
     if(abs(X)>17||abs(Z)>17){
       const o=((floor(X*69+Z*13)&511)+((floor(Z*69-X*13)&511)<<9))<<2;
       const p=((floor(X*7-Z*4)&511)+((floor(Z*7+X*4)&511)<<9))<<2;
-      const grit=noise[o+2]*.0045,wet=noise[p+1]*.004;
+      const grit=mix(.53,noise[o+2]*.0045,detail),wet=mix(.53,noise[p+1]*.004,broad);
       const radius=sqrt(X*X+Z*Z),u=Z<0?abs(X+10):99;
       const edge=min(abs(radius-circuit),abs(radius-42.5),u,X>0?abs(Z+10):abs(Z-10),Z>0?abs(X+22):99);
       const mud=clamp(2.91-edge*1.1-wet*.9+grit*.6,0,1);
       const track=clamp(1.34-abs(edge-.93)*6+wet*.6,0,1);
       const sheen=max(0,wet*.87+grit*.32-.48);
-      const path=(.33+noise[o]/191+grit*.71)*(.55+wet*.7);
+      const path=(.36+mix(.61,noise[o]/191,detail)+grit*.55)*(.55+wet*.7);
       const mist=clamp((forward-12)/67,0,1);
       const shine=8+mud*(9+sheen*22)+track*13;
       const rusty=max(0,1-abs(X+14)*.26-abs(Z+38)*.17);
@@ -2909,7 +2911,7 @@ function runway(){
     }
     const a=((floor(X*81)&511)+((floor(Z*81)&511)<<9))<<2;
     const other=((floor(X*12+Z*6)&511)+((floor(Z*12-X*6)&511)<<9))<<2;
-    const rough=noise[a]/158,ao=.51+noise[other]*.0036;
+    const rough=mix(.79,noise[a]/158,detail),ao=.51+mix(.44,noise[other]*.0036,broad);
     const shadow=clamp((X*X*.57+Z*Z)*.055,.16,1);
     const K=ao*(.19+rough*.94)*shadow;
     let r=baseR*K,g=baseG*K,b=baseB*K;
@@ -2924,7 +2926,7 @@ function runway(){
     const x=X+dx*(i-w),z=Z+dz*(i-w);
     const a=((floor(x*81)&511)+((floor(z*81)&511)<<9))<<2;
     const other=((floor(x*12+z*6)&511)+((floor(z*12-x*6)&511)<<9))<<2;
-    let p=noise[other+1]/255,glint=noise[a+2]/255;
+    let p=mix(.5,noise[other+1]/255,broad),glint=mix(.5,noise[a+2]/255,detail*.55);
     const off=(i-center)/rad+(glint-.5)*1.22;
     const sheen=(.03+.94*p)*(glint*glint*3.4+.12)/(1+off*off*3.11);
     data[k]+=R*sheen;data[k+1]+=G*sheen;data[k+2]+=B*sheen
@@ -3632,7 +3634,7 @@ function ring3d(r,col,w,parts=1,fraction=1,spin=0){
  }
 }
 function ground(){
- runway();g.save();g.globalAlpha=.52;
+ g.save();g.globalAlpha=.52;
  for(let i=-16;i<=16;i+=2){
   line([i,0,-17],[i,0,17],'#040a1099',.026);line([-17,0,i],[17,0,i],'#050a1088',.027)
  }
@@ -3676,7 +3678,7 @@ const rainField=Array.from({length:930},()=>[weatherRandom()*34-17,weatherRandom
 let glide=0,footfall=0,throttle=0;
 let idleCapture=false,lightMode=false;
 function hangarCamera(){
- if(lowMotion||glide<=0||walkTo||aim||keys.size||joyX||joyY){glide=0;return eye}
+ if(lowMotion||glide<=0)return eye
  const a=ramp(glide,0,1.95);
  return {...eye,x:eye.x-2.65*a,y:eye.y+2.55*a,z:eye.z-1.6*a,yaw:eye.yaw+.207*a,pitch:eye.pitch-.204*a};
 }
@@ -4746,34 +4748,48 @@ function plantWoods(){
  indexObstacles();
 }
 function drawFir(t,d,dx){
- const [x,z,h,n,r]=t,far=n>5,wind=lowMotion||far?0:sin(clock*.65+r*21)*.007;
- const depth=d*CP-cam.y*SP,slope=SP*h;
- if(depth<.12&&depth+slope<.12)return;
- const fog=d<15?0:d<26?1:d<41?2:d<60?3:4,img=woods.atlas[n][fog];
- const width=h*(n===8?1.76:far?1.23:.31+r*.19);
- const layers=min(moving?6:15,1+floor(abs(slope)/max(1,d)*(moving?6:19)));
- const top0=cam.y*CP+SP*d;
- let fade=min(1,(far?26-d:83-d)/(far?10:21))*(n===8?.69:1);
- if(fade<=0)return;
- g.globalAlpha=fade;
- for(let j=0;j<layers;j++){
-   const a=j/layers,b=(j+1)/layers,z0=depth+a*slope,z1=depth+b*slope;
-   if(max(z0,z1)<.12)continue;
-   const y0=Ymid+F*(top0-CP*h*a)/max(.08,z0),y1=Ymid+F*(top0-CP*h*b)/max(.08,z1);
-   if(y1>H||y0<0||y0<=y1)continue;
-   const s=F/max(.14,(z0+z1)*.5),left=Xmid+(dx-width*.5+h*a*a*wind)*s;
-   if(left>W||left+width*s<0)continue;
-   g.drawImage(img,0,(1-b)*img.height,img.width,img.height/layers,left,y1-.35,width*s,y0-y1+.71)
+ const [x,z,h,n,r]=t,small=n>5,dist=hypot(dx,d);
+ if(d<.12||dist>=(small?26:83))return;
+ // La droite projetée du tronc passe par le pied et la cime. Une seule
+ // transformation, sans découpe ni déplacement horizontal au vent.
+ const bottom=d*CP-cam.y*SP,top=bottom+h*SP;
+ if(max(bottom,top)<=.14)return;
+ const low=bottom<.14?(.14-bottom)/SP:0;
+ const high=top<.14?(.14-bottom)/SP:h;
+ const depth0=max(.14,bottom+low*SP),depth1=max(.14,bottom+high*SP);
+ const y0=Ymid+F*((cam.y-low)*CP+d*SP)/depth0;
+ const y1=Ymid+F*((cam.y-high)*CP+d*SP)/depth1;
+ if(y1>=H||y0<=0||y0<=y1)return;
+ // Couper les sommets hors champ avant de dessiner les arbres proches.
+ const a=max(0,y1),b=min(H,y0);
+ const heightAt=y=>cam.y+d*(SP+(Ymid-y)*CP/F)/max(.001,CP-(Ymid-y)*SP/F);
+ const from=clamp(heightAt(b),low,high),to=clamp(heightAt(a),low,high);
+ if(to<=from)return;
+ const slope=dx*SP/d;
+ const center=Xmid+dx*F*CP/d;
+ const width=h*(n===8?1.76:small?1.23:.31+r*.19)*F/max(.15,d*CP+SP*((from+to)*.5-cam.y));
+ const left=center+(a-Ymid)*slope-width*.5;
+ if(left+min(0,slope*(b-a))>W||left+width+max(0,slope*(b-a))<0)return;
+ const fade=ramp(d,.12,.43)*(1-ramp(dist,small?16:62,small?26:83))*(n===8?.69:1);
+ const level=dist<15?0:dist<26?1:dist<41?2:dist<60?3:4;
+ const next=level===0?15:level===1?26:level===2?41:60;
+ const blend=level<4?ramp(dist,next-4,next):0;
+ g.save();g.transform(1,0,slope,1,left,a);
+ function paint(index,alpha){
+  const img=woods.atlas[n][index];
+  g.globalAlpha=alpha*fade;
+  g.drawImage(img,0,(1-to/h)*img.height,img.width,(to-from)/h*img.height,0,0,width,b-a)
  }
- g.globalAlpha=1
+ paint(level,1-blend);
+ if(blend>0)paint(level+1,blend);
+ g.restore()
 }
-
 // Béton délité, bardage récupéré et signalétique sur les quatre côtés des abris.
 function shelter(x,z,rx,rz,h,kind,id=-1){
  const main=id===0,hangar=id>=0;
  const paint=['#623324','#233b3d','#303940','#393633'][kind];
  const dist=hypot(cam.x-x,cam.z-z);
- const high=dist<38||!moving;
+ const high=dist<48;
  for(let j=0;j<4;j++){
    const yaw=j*PI*.5,w=j%2?rz:rx,l=j%2?rx:rz;
    const bx=x-l*sin(yaw),bz=z-l*cos(yaw);
@@ -4923,11 +4939,11 @@ function landscape(){
  blueHour();
  const horizon=Ymid+F*SP/CP;
  const mist=gradient(0,horizon-F*.66,0,horizon+F*.18,'#8baaaf00','#7594aa33','#7393acaf','#7e94a689','#2b495000');
- screenRect(0,horizon-F*.66,W,F*.87,mist);if(!inMirror){ground();waterPass()}
+ screenRect(0,horizon-F*.66,W,F*.87,mist);if(!inMirror){waterPass();ground()}
  const batch=[],view=Xmid/F+.08;
  for(let j=0;j<woods.trees.length;j++){
     const t=woods.trees[j],x=t[0]-cam.x,z=t[1]-cam.z,d=z*C+x*S;
-    if((inMirror||moving&&lightMode)&&((d>37&&j%3===0)||(d>10&&t[3]>5&&j%2)))continue;
+    if(inMirror&&(t[3]>5||d>52))continue;
     if(d<.12||d>(t[3]>5?26:83))continue;
     const dx=x*C-z*S;
     if(abs(dx)>view*(d+max(0,t[2]*SP))+t[2]*.84+3)continue;
@@ -5007,7 +5023,7 @@ function initPond(){
      gl.attachShader(program,s);gl.deleteShader(s)
    }
    shader(gl.VERTEX_SHADER,'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}');
-   shader(gl.FRAGMENT_SHADER,"precision highp float;\nuniform vec2 size;\nuniform vec3 eye;\nuniform vec4 basis;\nuniform float time,focus,low,ship;\nuniform vec3 relays;\nuniform sampler2D environment;\nuniform vec3 pulse0,pulse1,pulse2;\nconst vec3 copper=vec3(1.,.38,.118);\nconst vec3 neon=vec3(.21,.57,1.);\n\nfloat hash21(vec2 p){\n vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));\n a+=dot(a,a.yzx+33.33);\n return fract((a.x+a.y)*a.z);\n}\nfloat noise2(vec2 p){\n vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);\n return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);\n}\nfloat ellipse(vec2 p,vec2 c,vec2 r){return 1.-length((p-c)/r);}\nfloat lake(vec2 p){\n float a=max(ellipse(p,vec2(-9.85,-42.35),vec2(5.15,5.63)),ellipse(p,vec2(-11.2,-46.1),vec2(2.94,1.43)));\n a=max(a,ellipse(p,vec2(-8.24,-37.72),vec2(2.85,6.1)));\n a=max(a,ellipse(p,vec2(34.,-14.1),vec2(8.15,4.14)));\n a=max(a,ellipse(p,vec2(-26.,30.5),vec2(4.62,3.8)));\n return max(a,ellipse(p,vec2(28.,28.),vec2(6.7,7.3)));\n}\n// Trajet de la caméra à la nappe d’eau puis rayon réfléchi vers les sources.\nfloat heightField(vec2 p,float t){\n return .009*sin(dot(p,vec2(2.4,3.6))-t*1.76)+.004*sin(dot(p,vec2(-3.2,6.1))-t*2.39)+.0018*sin(dot(p,vec2(12.,2.1))+t*1.15);\n}\nvec2 drops(vec2 p,float t,float freq){\n vec2 cell=floor(p);\n float seed=hash21(cell);\n vec2 center=.245+.51*vec2(fract(124.7*seed),fract(193.1*seed));\n vec2 delta=fract(p)-center;\n float age=fract(t*freq+seed);\n float r=length(delta);\n float front=r-age*.32;\n float envelope=smoothstep(.0,.08,age)*(1.-age)*(1.-age)*(1.-smoothstep(.21,.30,r));\n return delta/max(.0001,r)*sin(front*148.)*exp(-abs(front)*32.)*envelope;\n}\nvec2 wake(vec2 point,vec3 touch){\n float a=time-touch.z;\n if(a<0.||a>2.6)return vec2(0.);\n vec2 dir=point-touch.xy;\n float r=length(dir),f=r-.97*a;\n return dir/max(.001,r)*(.076*sin(25.*f)*exp(-abs(f)*4.3)+.024*sin(41.*(f+.15))*exp(-abs(f+.15)*6.1))*(1.-a/2.6);\n}\n// Intersection exacte du rayon avec les rampes lumineuses rectangulaires.\nfloat beam(vec3 pos,vec3 ray,vec3 source,vec3 halfWidth){\n vec3 r=1./(ray+vec3(.000001));\n vec3 a=(source-pos)*r,b=abs(r)*halfWidth;\n vec3 n=a-b,f=a+b;\n float nearT=max(max(n.x,n.y),max(n.z,0.)),farT=min(min(f.x,f.y),f.z);\n return step(nearT,farT);\n}\nvec3 traceLamp(vec3 pos,vec3 ray,vec3 source,vec3 col,float intensity){\n vec3 v=source-pos;\n float dist2=max(dot(v,v),.001);\n vec3 dir=v*inversesqrt(dist2);\n vec3 delta=(dir-ray)*vec3(.78,.32,.78);\n float spec=1./(1.+dot(delta,delta)*1350.);\n float hit=beam(pos,ray,source,vec3(.63,.135,.185));\n return col*intensity*(hit*.93+spec*spec*.67+spec*.13)/(1.+dist2*.0022);\n}\nvoid main(){\n vec2 uv=gl_FragCoord.xy/size;\n vec2 v=(gl_FragCoord.xy-.5*size)/focus;\n float C=basis.x,S=basis.y,CP=basis.z,SP=basis.w;\n float forward=CP-v.y*SP;\n vec3 primary=vec3(v.x*C+forward*S,v.y*CP+SP,forward*C-v.x*S);\n if(primary.y>-.0002)discard;\n float d=-eye.y/primary.y;\n if(d>54.)discard;\n vec2 p=eye.xz+primary.xz*d;\n float pool=lake(p),rag=noise2(p*1.42),mott=noise2(p*5.31);\n float edge=pool+(rag-.56)*.24+(mott-.5)*.084;\n float depth=smoothstep(-.06,.08,edge);\n float apron=1.-smoothstep(16.2,17.1,max(abs(p.x),abs(p.y)));\n float grain=noise2(p*vec2(.65,1.28))*.7+.21*rag+.09*mott;\n float wet=smoothstep(.442,.67,grain);\n float puddle=max(depth,wet*(.66+.22*apron));\n float vis=(1.-smoothstep(23.,50.,d))*max(.095+.073*apron,puddle);\n if(vis<.05)discard;\n float t=time;\n // Deux corrections de l'intersection sur les vagues de faible amplitude.\n if(depth>.05){\n   d+=(heightField(p,t)*depth)/primary.y;\n   p=eye.xz+primary.xz*d;\n   d=(heightField(p,t)*depth-eye.y)/primary.y;\n   p=eye.xz+primary.xz*d;\n }\n vec3 pos=eye+d*primary;\n float wind=.66+.25*sin(p.x*1.04+p.y*.63-time);\n vec2 slope=vec2(.007,.011)*cos(dot(p,vec2(2.4,3.6))-t*1.76)\n            +vec2(-.007,.014)*cos(dot(p,vec2(-3.2,6.1))-t*2.39)\n            +vec2(.009,.0016)*cos(dot(p,vec2(12.,2.1))+t*1.15);\n float lod=1.-smoothstep(4.,28.,d);\n vec2 capillary=vec2(noise2(p*vec2(6.,21.)-t*.74),noise2(p*vec2(14.,55.)+t*1.12))-.5;\n float waveStrength=depth*.86+.135;\n slope=slope*waveStrength*.54+capillary*vec2(.022,.048)*wind*(.3+.7*lod);\n slope+=.056*lod*drops(p*1.18,t,.87);\n if(low<.5)slope+=.045*lod*drops(p*1.81+4.83,t,1.26);\n slope+=wake(p,pulse0)+wake(p,pulse1)+wake(p,pulse2);\n vec3 n=normalize(vec3(-slope.x,1.,-slope.y));\n vec3 incident=normalize(primary);\n vec3 ray=reflect(incident,n);\n float fresnel=.025+.975*pow(clamp(1.+dot(incident,n),0.,1.),5.);\n float proj=ray.z*C+ray.x*S;\n vec2 q=vec2(ray.x*C-ray.z*S,ray.y*CP+proj*SP)/max(.02,proj*CP-ray.y*SP);\n vec2 sampleUV=clamp(.5+(focus/size)*q,.001,.999);\n vec3 reflected=texture2D(environment,sampleUV).rgb;\n if(low<.5){\n   vec2 blur=vec2(.0003,(1.-puddle)*.010+.00055);\n   reflected=reflected*.54+.23*(texture2D(environment,sampleUV-blur).rgb+texture2D(environment,sampleUV+blur).rgb);\n }\n vec3 fire=vec3(0.);\n if(apron>0.){\n   fire+=traceLamp(pos,ray,vec3(-13.9,8.35,15.2),copper,1.2);\n   fire+=traceLamp(pos,ray,vec3(13.9,8.35,15.2),neon,1.26);\n   fire+=traceLamp(pos,ray,vec3(0.,6.,17.),vec3(.57,.74,.92),.54);\n   fire+=traceLamp(pos,ray,vec3(-9.64,1.26,6.8),copper,.8+.08*sin(time*9.41));\n   if(ship>.5)fire+=traceLamp(pos,ray,vec3(-3.26,1.8,2.27),copper,.28+ship-1.);\n }else{\n   vec3 emerald=vec3(.23,1.,.72);\n   vec3 flame=vec3(1.,.232,.026)*(.94+.09*sin(time*9.41)+.059*cos(time*13.12));\n   if(p.y< -26.)fire+=traceLamp(pos,ray,vec3(-12.28,1.26,-38.7),flame,.97);\n   if(p.x>26.)fire+=traceLamp(pos,ray,vec3(40.6,1.26,-4.97),flame,1.);\n   if(p.y>23.)fire+=traceLamp(pos,ray,vec3(-33.11,1.26,33.02),flame,.91);\n   fire+=traceLamp(pos,ray,vec3(-14.,1.84,-38.),mix(copper,emerald,relays.x),.85);\n   fire+=traceLamp(pos,ray,vec3(-.84,5.2,-35.),copper,.72);\n   fire+=traceLamp(pos,ray,vec3(-4.42,1.04,-41.24),vec3(1.,.72,.35),.52);\n   fire+=traceLamp(pos,ray,vec3(44.,1.84,-6.),mix(copper,emerald,relays.y),.78);\n   fire+=traceLamp(pos,ray,vec3(-32.,1.84,36.),mix(copper,emerald,relays.z),.78);\n }\n float foam=clamp((length(slope)-.017)*1.75,0.,.29);\n vec3 deep=mix(vec3(.015,.047,.068),vec3(.066,.113,.132),mott*rag);\n vec3 color=mix(deep,reflected*vec3(1.09,1.16,1.24),.56+.43*fresnel)+fire*(.75+.48*fresnel)+foam*vec3(.52,.63,.77);\n color+=vec3(.3,.35,.32)*(.35+rag)*.13*(1.-smoothstep(.0,.018,abs(edge)));\n float alpha=vis*(.62+depth*.31)+min(.38,length(fire)*.4);\n gl_FragColor=vec4(color,clamp(alpha,0.,.97));\n}");
+   shader(gl.FRAGMENT_SHADER,"precision highp float;\nuniform vec2 size;\nuniform vec3 eye;\nuniform vec4 basis;\nuniform float time,focus,low,ship;\nuniform vec3 relays;\nuniform sampler2D environment;\nuniform vec3 pulse0,pulse1,pulse2;\nconst vec3 copper=vec3(1.,.38,.118);\nconst vec3 neon=vec3(.21,.57,1.);\n\nfloat hash21(vec2 p){\n vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));\n a+=dot(a,a.yzx+33.33);\n return fract((a.x+a.y)*a.z);\n}\nfloat noise2(vec2 p){\n vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);\n return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),u.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),u.x),u.y);\n}\nfloat ellipse(vec2 p,vec2 c,vec2 r){return 1.-length((p-c)/r);}\nfloat lake(vec2 p){\n float a=max(ellipse(p,vec2(-9.85,-42.35),vec2(5.15,5.63)),ellipse(p,vec2(-11.2,-46.1),vec2(2.94,1.43)));\n a=max(a,ellipse(p,vec2(-8.24,-37.72),vec2(2.85,6.1)));\n a=max(a,ellipse(p,vec2(34.,-14.1),vec2(8.15,4.14)));\n a=max(a,ellipse(p,vec2(-26.,30.5),vec2(4.62,3.8)));\n return max(a,ellipse(p,vec2(28.,28.),vec2(6.7,7.3)));\n}\n// Trajet de la caméra à la nappe d’eau puis rayon réfléchi vers les sources.\nfloat heightField(vec2 p,float t){\n return .009*sin(dot(p,vec2(2.4,3.6))-t*1.76)+.004*sin(dot(p,vec2(-3.2,6.1))-t*2.39)+.0018*sin(dot(p,vec2(12.,2.1))+t*1.15);\n}\nvec2 drops(vec2 p,float t,float freq){\n vec2 cell=floor(p);\n float seed=hash21(cell);\n vec2 center=.245+.51*vec2(fract(124.7*seed),fract(193.1*seed));\n vec2 delta=fract(p)-center;\n float age=fract(t*freq+seed);\n float r=length(delta);\n float front=r-age*.32;\n float envelope=smoothstep(.0,.08,age)*(1.-age)*(1.-age)*(1.-smoothstep(.21,.30,r));\n return delta/max(.0001,r)*sin(front*148.)*exp(-abs(front)*32.)*envelope;\n}\nvec2 wake(vec2 point,vec3 touch){\n float a=time-touch.z;\n if(a<0.||a>2.6)return vec2(0.);\n vec2 dir=point-touch.xy;\n float r=length(dir),f=r-.97*a;\n return dir/max(.001,r)*(.076*sin(25.*f)*exp(-abs(f)*4.3)+.024*sin(41.*(f+.15))*exp(-abs(f+.15)*6.1))*(1.-a/2.6);\n}\n// Intersection exacte du rayon avec les rampes lumineuses rectangulaires.\nfloat beam(vec3 pos,vec3 ray,vec3 source,vec3 halfWidth){\n vec3 r=1./(ray+vec3(.000001));\n vec3 a=(source-pos)*r,b=abs(r)*halfWidth;\n vec3 n=a-b,f=a+b;\n float nearT=max(max(n.x,n.y),max(n.z,0.)),farT=min(min(f.x,f.y),f.z);\n return step(nearT,farT);\n}\nvec3 traceLamp(vec3 pos,vec3 ray,vec3 source,vec3 col,float intensity){\n vec3 v=source-pos;\n float dist2=max(dot(v,v),.001);\n vec3 dir=v*inversesqrt(dist2);\n vec3 delta=(dir-ray)*vec3(.78,.32,.78);\n float spec=1./(1.+dot(delta,delta)*1350.);\n float hit=beam(pos,ray,source,vec3(.63,.135,.185));\n return col*intensity*(hit*.93+spec*spec*.67+spec*.13)/(1.+dist2*.0022);\n}\nuniform sampler2D mineral;\nuniform float outerTrail;\n// Texture répétée en coordonnées monde. Le niveau de détail tient compte\n// de la longueur d'un pixel projeté au sol, même en vue rasante.\nvec3 stone(vec2 p,float density,float footprint){\n float mip=clamp(log2(max(1.,density*footprint)),0.,9.);\n return texture2D(mineral,p*(density/512.),min(.65,mip*.09)).rgb;\n}\nvec3 terrainColor(vec2 p,float d,float footprint){\n vec3 micro=stone(p,67.,footprint);\n vec3 macro=stone(mat2(.8,.6,-.6,.8)*p,9.,footprint);\n float radius=length(p);\n float edge=min(abs(radius-outerTrail),abs(radius-42.5));\n edge=min(edge,abs(p.y+(p.x>0.?10.:-10.)));\n edge=min(edge,abs(p.x+(p.y<0.?10.:22.)));\n float irregular=(macro.g-.5)*.51+(micro.b-.5)*.23;\n float trail=1.-smoothstep(1.43,2.85,edge+irregular);\n float tread=1.-smoothstep(.07,.31+min(.8,footprint),abs(edge-.93+irregular*.17));\n float grain=.53+.59*micro.r+.37*macro.r;\n vec3 earth=mix(vec3(.042,.083,.073),vec3(.143,.126,.095),trail);\n earth=(earth+vec3(.063,.048,.033)*tread)*grain;\n earth+=vec3(.181,.059,.022)*max(0.,1.-length((p-vec2(-14.,-38.))*vec2(.26,.17)));\n float hangar=1.-smoothstep(16.82,17.1,max(abs(p.x),abs(p.y)));\n vec3 pad=vec3(.061,.087,.113)*grain*(.62+.72*macro.g);\n pad*=mix(.28,1.,smoothstep(1.9,5.5,radius));\n vec2 delta=vec2(abs(p.x)-5.,p.y);\n pad+=mix(copper,neon,smoothstep(-1.,1.,p.x))*.113/(1.+.21*dot(delta,delta));\n vec3 base=mix(earth,pad,hangar);\n return mix(base,vec3(.34,.44,.52),smoothstep(14.,86.,d));\n}\n\nvoid main(){\n vec2 uv=gl_FragCoord.xy/size;\n vec2 v=(gl_FragCoord.xy-.5*size)/focus;\n float C=basis.x,S=basis.y,CP=basis.z,SP=basis.w;\n float forward=CP-v.y*SP;\n vec3 primary=vec3(v.x*C+forward*S,v.y*CP+SP,forward*C-v.x*S);\n if(primary.y>-.0002)discard;\n float d=-eye.y/primary.y;\n if(d>128.)discard;\n vec2 p=eye.xz+primary.xz*d;\n float footprint=d*d/(focus*max(.15,eye.y));\n vec3 base=terrainColor(p,d,footprint);\n if(d>50.){gl_FragColor=vec4(base,1.);return;}\n float pool=lake(p),rag=noise2(p*1.42),mott=noise2(p*5.31);\n float edge=pool+(rag-.56)*.24+(mott-.5)*.084;\n float depth=smoothstep(-.06,.08,edge);\n float apron=1.-smoothstep(16.2,17.1,max(abs(p.x),abs(p.y)));\n float grain=noise2(p*vec2(.65,1.28))*.7+.21*rag+.09*mott;\n float wet=smoothstep(.442,.67,grain);\n float puddle=max(depth,wet*(.37+.24*apron));\n float vis=(1.-smoothstep(23.,50.,d))*max(.095+.073*apron,puddle);\n if(vis<.05){gl_FragColor=vec4(base,1.);return;}\n float t=time;\n // Deux corrections de l'intersection sur les vagues de faible amplitude.\n if(depth>.05){\n   d+=(heightField(p,t)*depth)/primary.y;\n   p=eye.xz+primary.xz*d;\n   d=(heightField(p,t)*depth-eye.y)/primary.y;\n   p=eye.xz+primary.xz*d;\n }\n vec3 pos=eye+d*primary;\n float wind=.66+.25*sin(p.x*1.04+p.y*.63-time);\n vec2 slope=vec2(.007,.011)*cos(dot(p,vec2(2.4,3.6))-t*1.76)\n            +vec2(-.007,.014)*cos(dot(p,vec2(-3.2,6.1))-t*2.39)\n            +vec2(.009,.0016)*cos(dot(p,vec2(12.,2.1))+t*1.15);\n float lod=1.-smoothstep(4.,28.,d);\n vec2 capillary=vec2(noise2(p*vec2(6.,21.)-t*.74),noise2(p*vec2(14.,55.)+t*1.12))-.5;\n float waveStrength=depth*.76+.045;\n slope=slope*waveStrength*.54+capillary*vec2(.022,.048)*wind*lod*(.15+.6*depth);\n slope+=.019*lod*drops(p*1.18,t,.87);\n if(low<.5)slope+=.016*lod*drops(p*1.81+4.83,t,1.26);\n slope+=wake(p,pulse0)+wake(p,pulse1)+wake(p,pulse2);\n vec3 n=normalize(vec3(-slope.x,1.,-slope.y));\n vec3 incident=normalize(primary);\n vec3 ray=reflect(incident,n);\n float fresnel=.025+.975*pow(clamp(1.+dot(incident,n),0.,1.),5.);\n float proj=ray.z*C+ray.x*S;\n vec2 q=vec2(ray.x*C-ray.z*S,ray.y*CP+proj*SP)/max(.02,proj*CP-ray.y*SP);\n vec2 sampleUV=clamp(.5+(focus/size)*q,.001,.999);\n vec3 reflected=texture2D(environment,sampleUV).rgb;\n if(low<.5){\n   vec2 blur=vec2(.0003,(1.-puddle)*.010+.00055);\n   reflected=reflected*.54+.23*(texture2D(environment,sampleUV-blur).rgb+texture2D(environment,sampleUV+blur).rgb);\n }\n vec3 fire=vec3(0.);\n if(apron>0.){\n   fire+=traceLamp(pos,ray,vec3(-13.9,8.35,15.2),copper,1.2);\n   fire+=traceLamp(pos,ray,vec3(13.9,8.35,15.2),neon,1.26);\n   fire+=traceLamp(pos,ray,vec3(0.,6.,17.),vec3(.57,.74,.92),.54);\n   fire+=traceLamp(pos,ray,vec3(-9.64,1.26,6.8),copper,.8+.08*sin(time*9.41));\n   if(ship>.5)fire+=traceLamp(pos,ray,vec3(-3.26,1.8,2.27),copper,.28+ship-1.);\n }else{\n   vec3 emerald=vec3(.23,1.,.72);\n   vec3 flame=vec3(1.,.232,.026)*(.94+.09*sin(time*9.41)+.059*cos(time*13.12));\n   if(p.y< -26.)fire+=traceLamp(pos,ray,vec3(-12.28,1.26,-38.7),flame,.97);\n   if(p.x>26.)fire+=traceLamp(pos,ray,vec3(40.6,1.26,-4.97),flame,1.);\n   if(p.y>23.)fire+=traceLamp(pos,ray,vec3(-33.11,1.26,33.02),flame,.91);\n   fire+=traceLamp(pos,ray,vec3(-14.,1.84,-38.),mix(copper,emerald,relays.x),.85);\n   fire+=traceLamp(pos,ray,vec3(-.84,5.2,-35.),copper,.72);\n   fire+=traceLamp(pos,ray,vec3(-4.42,1.04,-41.24),vec3(1.,.72,.35),.52);\n   fire+=traceLamp(pos,ray,vec3(44.,1.84,-6.),mix(copper,emerald,relays.y),.78);\n   fire+=traceLamp(pos,ray,vec3(-32.,1.84,36.),mix(copper,emerald,relays.z),.78);\n }\n float foam=clamp((length(slope)-.017)*1.75,0.,.29);\n vec3 deep=mix(vec3(.015,.047,.068),vec3(.066,.113,.132),mott*rag);\n vec3 color=mix(deep,reflected*vec3(1.09,1.16,1.24),.56+.43*fresnel)+fire*(.75+.48*fresnel)+foam*vec3(.52,.63,.77);\n color+=vec3(.3,.35,.32)*(.35+rag)*.13*(1.-smoothstep(.0,.018,abs(edge)));\n float alpha=vis*(.62+depth*.31)+min(.38,length(fire)*.4);\n gl_FragColor=vec4(mix(base,color,clamp(alpha,0.,.97)),1.);\n}");
    gl.bindAttribLocation(program,0,'a');gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);
@@ -5018,6 +5034,18 @@ function initPond(){
    for(const flag of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,flag,gl.CLAMP_TO_EDGE);
    for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,flag,gl.LINEAR);
    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   // Le sol et les reflets partagent un passage GPU et la même caméra.
+   gl.activeTexture(gl.TEXTURE1);
+   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(surface.noise.buffer));
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   const anis=gl.getExtension('EXT_texture_filter_anisotropic');
+   if(anis)gl.texParameterf(gl.TEXTURE_2D,anis.TEXTURE_MAX_ANISOTROPY_EXT,min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+   gl.uniform1i(gl.getUniformLocation(program,'mineral'),1);
+   gl.uniform1f(gl.getUniformLocation(program,'outerTrail'),circuit);
+   gl.activeTexture(gl.TEXTURE0);
    const u={};
    for(const key of ['size','time','basis','focus','eye','ship','low','relays','pulse0','pulse1','pulse2'])u[key]=gl.getUniformLocation(program,key);
    sheet.addEventListener('webglcontextlost',()=>{water.gl=null;water.key=''});
@@ -5032,13 +5060,13 @@ function reflectScene(water,cheap){
  // reflet pendant les micro-mouvements sans retarder les changements de cap.
  const key=[W,H,cam.x,cam.y,cam.z,cam.pitch,cam.yaw,lit.size,mode,round(engineLevel()*9),+idleCapture,+cheap].join();
  const prior=water.lastView;
- if(!idleCapture&&prior&&prior.mode===mode&&prior.W===W&&prior.H===H&&prior.lit===lit.size&&
+ if(!idleCapture&&prior&&prior.cheap===cheap&&prior.mode===mode&&prior.W===W&&prior.H===H&&prior.lit===lit.size&&
    clock>=water.stamp&&clock-water.stamp<(cheap?.058:.032)&&
-   abs(cam.yaw-prior.yaw)+abs(cam.pitch-prior.pitch)<(cheap?.038:.017)&&
-   (cam.x-prior.x)**2+(cam.z-prior.z)**2+(cam.y-prior.y)**2<.035)return false;
+   abs(cam.yaw-prior.yaw)+abs(cam.pitch-prior.pitch)<.003&&
+   (cam.x-prior.x)**2+(cam.z-prior.z)**2+(cam.y-prior.y)**2<.002)return false;
  if(water.key===key&&(lowMotion||clock-water.stamp<.58))return false;
  const save=[g,W,H,F,Xmid,Ymid,cam,shipCache],count=targets.length;
- const scale=min(1,(cheap?445:idleCapture?1512:930)/max(W,H));
+ const scale=min(1,(cheap?512:idleCapture?1512:800)/max(W,H));
  const canvas=water.mirror;
  inMirror=true;
  try{
@@ -5047,7 +5075,7 @@ function reflectScene(water,cheap){
    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
    g=water.c;shipCache=mirrorShip;
    lens();backSky();landscape();mirrorShip=shipCache;
-   water.key=key;water.stamp=clock;water.lastView={...save[6],W:save[1],H:save[2],lit:lit.size,mode}
+   water.key=key;water.stamp=clock;water.lastView={...save[6],cheap,W:save[1],H:save[2],lit:lit.size,mode}
  }finally{
    [g,W,H,F,Xmid,Ymid,cam,shipCache]=save;lens();targets.length=count;inMirror=false
  }
@@ -5055,7 +5083,7 @@ function reflectScene(water,cheap){
 }
 // Version pour les navigateurs sans WebGL. Même environnement et mêmes pas dans l'eau.
 function liquidCPU(water,t,cheap,fresh){
- const scale=min(1,(cheap?305:650)/max(W,H)),w=round(W*scale),h=round(H*scale);
+ const scale=min(1,(cheap?410:720)/max(W,H)),w=round(W*scale),h=round(H*scale);
  const layer=water.flat||(water.flat=document.createElement('canvas')),c=layer.getContext('2d');
  if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;water.output=c.createImageData(w,h)}
  const mw=water.mirror.width,mh=water.mirror.height;
@@ -5065,28 +5093,29 @@ function liquidCPU(water,t,cheap,fresh){
  for(let j=0;j<h;j++){
    const dy=(h*.5-j)/f,b=dy*CP+SP;if(b>-.001)continue;
    const dist=-cam.y/b,depth=(CP-dy*SP)*dist;if(dist>40)continue;
-   const gain=clamp(1-dist/43,0,1);
+   const gain=clamp(1-dist/43,0,1),detail=1/(1+(dist*dist*10/f)**2);
    for(let i=0;i<w;i++){
      const a=(i-w*.5)*dist/f,x=cam.x+S*depth+C*a,z=cam.z+C*depth-S*a,k=(i+j*w)*4;
-     const noise=((floor(x*8)&511)+((floor(z*9)&511)<<9))<<2,r=surface.noise[noise+1]/255;
+     const noise=((floor(x*8)&511)+((floor(z*9)&511)<<9))<<2,r=mix(.5,surface.noise[noise+1]/255,detail);
      const flood=min((x+10)**2*.038+(z+42.45)**2*.034,(x-34)**2*.015+(z+14)**2*.058,(x+26)**2*.05+(z-30)**2*.07,(x-28)**2*.021+(z-28)**2*.019);
      let mask=clamp((1.1-flood)*5+r*.53,0,1);
      let off=sin(x*4.3+z*2.7-t*1.6)+sin(x*3+z*19+t*3)*.51+sin(z*35+x*9-t)*.41;
      for(let [wx,wz,at] of currentWakes){const q=sqrt((x-wx)**2+(z-wz)**2)-(t-at);if(abs(q)<.55)off+=sin(q*22)*3*(1.1-abs(q)*2)}
-     const ix=round(clamp(mw*(i/w+.0018*off),0,mw-1)),iy=round(clamp(mh*(1-j/h+.008*off+.007*(r-.5)),0,mh-1));
+     const ix=round(clamp(mw*(i/w+.0009*off),0,mw-1)),iy=round(clamp(mh*(1-j/h+.003*off+.003*(r-.5)),0,mh-1));
      const p=4*(ix+iy*mw),k0=clamp(.65+dist*.016,.67,1);
-     out[k]=data[p]*k0;out[k+1]=6+data[p+1]*k0;out[k+2]=11+data[p+2]*k0;out[k+3]=min(243,(49+r*92+mask*175)*gain)
+     out[k]=data[p]*k0;out[k+1]=6+data[p+1]*k0;out[k+2]=11+data[p+2]*k0;out[k+3]=min(243,(17+r*39+mask*175)*gain)
    }
  }
  c.putImageData(water.output,0,0);g.drawImage(layer,0,0,W,H)
 }
 function waterPass(){
- if(cam.y>10||SP*F/CP>H*.51)return;
+ if(!surface)surface=material();
+ if(cam.y>10||SP*F/CP>H*.51){runway();return}
  const water=waterFx||(waterFx=initPond()),{gl,sheet,u}=water;
- const cheap=(lightMode||!water.gl)&&moving&&!idleCapture,t=lowMotion?0:clock;
+ const cheap=(lightMode||!water.gl)&&!idleCapture,t=lowMotion?0:clock;
  const fresh=reflectScene(water,cheap);
- if(!gl||gl.isContextLost()){liquidCPU(water,t,cheap,fresh);return}
- const scale=min(1,(cheap?482:idleCapture?1700:lightMode?898:1280)/max(W,H)),w=round(W*scale),h=round(H*scale);
+ if(!gl||gl.isContextLost()){runway();liquidCPU(water,t,cheap,fresh);return}
+ const scale=min(1,(idleCapture?1920:cheap?1024:1560)/max(W,H)),w=round(W*scale),h=round(H*scale);
  if(sheet.width!==w||sheet.height!==h){sheet.width=w;sheet.height=h;gl.viewport(0,0,w,h)}
  if(fresh)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,water.mirror);
  gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,t);gl.uniform1f(u.low,+cheap);
@@ -5946,14 +5975,14 @@ globeMap.addEventListener('usiner-film',e=>{
 let aim=null,stickId=null,joyX=0,joyY=0,step=0,walkTo=null,idle=0;
 // Pilotage sans bouton, avec zone neutre autour du réticule.
 const fineMouse=matchMedia('(hover:hover)');
-let turn=0,advance=0;
-function releaseMouse(){turn=advance=0}
+let turn=0,advance=0,yawSpeed=0;
+function releaseMouse(){yawSpeed=turn=advance=0}
 function steerMouse(e){
  const b=screen.getBoundingClientRect();
  const axis=p=>Math.sign(p)*clamp((abs(p)-.13)/.72,0,1);
  turn=axis((e.clientX-b.left)*2/b.width-1);
  advance=axis(1-(e.clientY-b.top)*2/b.height);
- if(turn||advance)glide=0
+
 }
 screen.addEventListener('pointerleave',releaseMouse);
 screen.addEventListener('pointercancel',releaseMouse);
@@ -6029,7 +6058,7 @@ function move(dx,dz,dt){
  }
  if(a===eye.x&&b===eye.z)return;
  step+=hypot(eye.x-a,eye.z-b)*1.91;
- eye.y=1.75+(lowMotion?0:.037*sin(step)-.009*cos(step*2));
+ eye.y=1.75+(lowMotion?0:.013*sin(step)-.003*cos(step*2));
  const pace=floor(step/PI);if(footfall!==pace){footfall=pace;splash();tone(103,.082,'sine',.041,0,42);tone(212,.033,'triangle',.012,.025,101)}
 }
 function explore(dt,h,v){
@@ -6077,10 +6106,11 @@ function update(dt){
  let h=joyX+held('right')-held('left'),v=-joyY+held('up')-held('down');
  if(mode==='walk'){
   if(!walkTo&&!aim&&stickId===null){
-   eye.yaw+=turn*dt*(lowMotion?1.12:1.88);
+   yawSpeed=turn?mix(yawSpeed,turn,1-Math.exp(-dt*16)):0;
+   eye.yaw+=yawSpeed*dt*(lowMotion?1.12:1.72);
    if(!h&&!v)v=advance;
   }
-  glide=max(0,glide-dt);explore(dt,h,v);return
+  glide=max(0,glide-dt*(walkTo||aim||keys.size||joyX||joyY||turn||advance?2:1));explore(dt,h,v);return
  }
  h+=held('ArrowRight')-held('ArrowLeft');
  updateHead(dt,h,v);
