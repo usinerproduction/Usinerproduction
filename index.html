@@ -4750,16 +4750,14 @@ const woods={trees:[],atlas:[],hard:[],posts:[],berms:[],relics:[],loaded:false}
 // Les coffres sont alimentés uniquement par le catalogue voyage publié.
 const worldEdge=96, circuit=77;
 const foldPlace=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const destinations=[
- ['FR','France','France'],['JP','Japon','Japan'],['IS','Islande','Iceland'],
- ['MA','Maroc','Morocco'],['VN','Vietnam','Vietnam'],['CA','Canada','Canada'],
- ['IT','Italie','Italy'],['BR','Brésil','Brazil']
-].map(([code,fr,eng])=>({code,fr,eng,films:[]}));
+const destinations=[];
+const countryIds={france:'FR',fr:'FR',vietnam:'VN',vn:'VN'};
 for(const p of UsinerFilms.locations){
+ if(!p.films.length)continue;
  const name=p.place||p.key;
  let box=destinations.find(d=>[d.fr,d.eng,d.code].some(alias=>foldPlace(alias)===foldPlace(name)));
  if(!box){
-  box={code:number(destinations.length),fr:name,eng:name,films:[]};
+  box={code:countryIds[foldPlace(name)]||number(destinations.length),fr:name,eng:name,films:[]};
   destinations.push(box)
  }
  box.coords??=[p.lat,p.lng];box.films.push(...p.films)
@@ -4777,7 +4775,6 @@ function arriveAt(b){
 }
 function inspectBox(b){
  modal(boxName(b),tr('Archives de voyage','Travel archive')+'  /  '+b.code);
- if(!b.open)addNode('p',tr('Ce coffre s’ouvrira quand je publierai un film tourné ici.','Locked until the first film from this destination is published.'));
  for(const movie of b.films)row(movie.title,'▶',tr('Voir','Play'),()=>{
   modal(movie.title,boxName(b));Films.player(movie,info,!en);
   control(tr('Retour au coffre','Back to chest'),()=>inspectBox(b),'minor')
@@ -4786,19 +4783,18 @@ function inspectBox(b){
  control(tr('Tous les pays','All countries'),showMap,'minor');resume()
 }
 function boxGrid(){
- const open=destinations.filter(b=>b.open).length;
- addNode('div',tr('Coffres ouverts','Open chests')+'   '+open+' / '+destinations.length,'overline');
+ addNode('div',tr('Films de voyage','Travel films'),'overline');
  const grid=addNode('div','','travel-grid');
  for(const b of destinations){
   const btn=addNode('button','','travel-box',grid);btn.type='button';
   btn.dataset.open=String(b.open);
   addNode('em',b.code,'',btn);addNode('strong',boxName(b),'',btn);
-  addNode('small',b.open?'▶  '+b.films.length+' film'+(b.films.length>1?'s':''):tr('Verrouillé','Locked'),'',btn);
+  addNode('small','▶  '+b.films.length+' film'+(b.films.length>1?'s':''),'',btn);
   btn.onclick=()=>inspectBox(b)
  }
 }
 function drawChest(b,index){
- const {x,z,yaw,open}=b,t=at(x,0,z,yaw),color=open?'#77f1cf':'#f1bc7d';
+ const {x,z,yaw}=b,t=at(x,0,z,yaw),color='#77f1cf';
  const range=hypot(x-cam.x,z-cam.z),front=(x-cam.x)*sin(yaw)+(z-cam.z)*cos(yaw)>0;
  if(range>62)return;
  const side=(cam.x-x)*cos(yaw)-(cam.z-z)*sin(yaw)>0?1:-1;
@@ -4819,26 +4815,19 @@ function drawChest(b,index){
   for(const h of [.21,.27,.33])for(const x of [-.94,.55])clad(t,x,h,.39,.025,'#40535b',frontZ);
   for(const x of [-1.34,1.06])for(const h of [.03,1.32])clad(t,x,h,.28,.13,'#56616a',frontZ);
  }
- const lift=open?1.13:0,back=open?.49:-.82;
- if(open){
+ const lift=1.13,back=.49;
+ {
   clad(t,-1.35,1.54,2.7,lift,'#273b41',back);
   clad(t,-1.2,1.65,2.4,.91,'#101c22',back);
  }
- face([t(-1.35,1.57,-.82),t(1.35,1.57,-.82),t(1.35,1.57,.82),t(-1.35,1.57,.82)],open?'#142d31':'#46545b');
+ face([t(-1.35,1.57,-.82),t(1.35,1.57,-.82),t(1.35,1.57,.82),t(-1.35,1.57,.82)],'#142d31');
  clad(t,-1.35,1.46,2.7,.095,color,frontZ);
- if(open){
-  glowChest(t(0,1.58),color);
-  if(front)sign(t,0,2.11,1.72,.38,boxName(b).toUpperCase(),color)
- }else{
-  clad(t,-.15,1.51,.3,.22,'#ddc799',frontZ);
-  clad(t,-.09,1.51,.18,.16,'#202838',frontZ);
-  clad(t,-.21,1.12,.42,.42,'#ba905b',frontZ);
-  clad(t,-.04,1.22,.08,.19,'#192029',frontZ);
- }
+ glowChest(t(0,1.58),color);
+ if(front)sign((u,v)=>t(u,v,back),0,2.11,1.86,.34,boxName(b).toUpperCase(),color);
  const p=point(t(0,1,frontZ));
  if(!p||p[2]<.3)return;
  const scale=F/p[2];
- if(range<28&&p[2]>.85)text(boxName(b).toUpperCase(),p[0],p[1]+.3*scale,.24*scale,'#fff0d6','center','bold','Arial',1.9*scale);
+ if(front&&range<28)sign((u,v)=>t(u,v,frontZ),0,.76,1.12,.28,b.code,'#dddacf');
  if(!idleCapture&&!inMirror&&mode==='walk'&&range<12)targets.unshift([p[0],p[1],1.32*scale,scale,200+index])
 }
 function glowChest(atPoint,color){
@@ -6233,7 +6222,7 @@ function placeGlobe(pose,fade=1){
  if(globeSlot.style.opacity!==alpha)globeSlot.style.opacity=alpha;
  return ready
 }
-const landingSites={FR:[49.84,4.72],VN:[22.34,103.84],JP:[35.68,139.76],IS:[64.14,-21.94],MA:[31.63,-8],CA:[45.5,-73.57],IT:[41.9,12.5],BR:[-22.91,-43.17]};
+const landingSites={FR:[49.84,4.72],VN:[22.34,103.84]};
 let planned=null;
 function chart(b){
  const coords=landingSites[b.code]||b.coords;
@@ -6249,8 +6238,8 @@ function chart(b){
 }
 function chooseCountry(){
  modal(tr('Où aller ?','Where to?'),tr('Plan de vol','Flight plan'));
- for(const b of [...destinations].sort((a,b)=>Number(b.open)-Number(a.open))){
-   row(boxName(b),b.code,b.open?tr('Survol et film','Fly over and watch'):tr('Survol','Fly over'),()=>{dismiss();chart(b)})
+ for(const b of destinations){
+   row(boxName(b),b.code,tr('Y aller','Fly there'),()=>{dismiss();chart(b)})
  }
  if(mode==='orbit')control(tr('Tous les films','All films'),()=>enter(4),'minor');
  else control(tr('Descendre du vaisseau','Disembark'),()=>{dismiss();place(4);change('walk')},'minor');
@@ -6261,8 +6250,7 @@ function arrival(b){
  globeMap.course=null;
  const rendered=globeMap.drawApproach&&!globeMap.hidden&&globeMap.dataset.surface!=='error';
  modal(boxName(b),rendered?tr('En orbite','In orbit'):tr('Carte indisponible','Map unavailable'));
- if(b.open)for(const f of b.films)row(f.title,'▶',tr('Voir','Watch'),()=>playMovie(f.title,f,4));
- else addNode('p',tr('Je n’ai pas encore publié de film ici.','I haven’t posted a film here yet.'));
+ for(const f of b.films)row(f.title,'▶',tr('Voir','Watch'),()=>playMovie(f.title,f,4));
  control(tr('Choisir un autre pays','Choose another country'),chooseCountry,'minor');
  control(tr('Retour en orbite','Back to orbit'),dismiss,'minor')
 }
@@ -6476,7 +6464,7 @@ function locationHUD(){
     b=besideCinema()?tr('Projection','Screening'):tr('Vaisseau','Ship');
     a=walkTo?tr('Arrêter','Stop'):beacon>=0?tr('Activer ','Power ')+relays[beacon][2]:guideTarget<0?tr('Vers la base','To base'):tr('Rejoindre ','Follow ')+relays[guideTarget][2]
   }
-  const chest=nearbyBox();if(chest){title=boxName(chest);tag=chest.open?tr('Coffre ouvert','Open chest'):tr('Verrouillé','Locked');a=tr('Examiner','Inspect')}
+  const chest=nearbyBox();if(chest){title=boxName(chest);tag=tr('Film de voyage','Travel film');a=tr('Ouvrir','Open')}
  }else if(mode==='ready'||mode==='armed'){
   help=tr('Glisser pour regarder autour de soi','Drag to look around');title=tr('Cockpit','Cockpit');tag=tr('Destination  /  Terre','Destination  /  Earth');
   a=mode==='ready'?tr('Démarrer','Start'):tr('Décoller','Lift off');b=tr('Destination','Destination');if(planned)tag=tr('Cap sur ','Heading to ')+boxName(planned)
@@ -6864,7 +6852,7 @@ function siteChart(){
    c.strokeStyle=col;c.lineWidth=.6;c.stroke();c.fillStyle=col;c.font='bold 8px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,.4);c.restore()
  }
  mark(0,0,'U',ice);relays.forEach(([x,z,letter],i)=>mark(x,z,letter,lit.has(i)?'#6af1cb':gold));
- destinations.forEach(b=>mark(b.x,b.z,b.code,b.open?'#77f1cf':'#f1bc7d'));
+ destinations.forEach(b=>mark(b.x,b.z,b.code,'#77f1cf'));
  c.save();c.translate(eye.x,eye.z);c.rotate(-eye.yaw);
  c.fillStyle='#fffade44';c.beginPath();c.moveTo(0,0);c.arc(0,0,26,.96,2.18);c.fill();
  c.fillStyle='#fff7e2';c.beginPath();c.moveTo(0,4);c.lineTo(-2.2,-2.2);c.lineTo(0,-1.5);c.lineTo(2.2,-2.2);c.fill();c.restore();
