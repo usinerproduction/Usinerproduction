@@ -1,0 +1,71 @@
+@font-face{font-family:Inter;src:url('polices/inter-latin.woff2') format('woff2');font-weight:300 600;font-display:swap}
+@font-face{font-family:'Bebas Neue';src:url('polices/bebasneue-latin.woff2') format('woff2');font-weight:400;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f6eee3;--accent:#efcfaa;--hair:#d1bfa333;--display:'Bebas Neue',Impact,sans-serif}
+body{margin:0;color:var(--paper);background:#08080b;font:400 16px/1.76 Inter,system-ui,sans-serif}
+body::before{content:'';position:absolute;inset:0 0 auto;z-index:-1;height:min(890px,100vh);background:linear-gradient(180deg,#08080a52,transparent 50%,#08080b),url('images/studio.webp') center / cover}
+header,main,footer{width:min(87vw,1350px);margin:auto}
+a{color:inherit;text-underline-offset:5px;text-decoration-color:#c3ab8a88}
+a:hover{color:var(--accent)}
+a:focus-visible{outline:2px solid #ffd490;outline-offset:6px}
+header,nav,.action{display:flex;align-items:center;gap:clamp(19px,3vw,48px)}
+header{justify-content:space-between;border-bottom:1px solid var(--hair);height:94px}
+.mark{display:grid;place-items:center;width:123px;flex-shrink:0}
+.mark img{display:block;width:163%;height:auto;filter:brightness(0) invert(1);pointer-events:none}
+header nav{font:500 12px/1.25 Inter,sans-serif;text-transform:uppercase;letter-spacing:.13em}
+nav a,.action{text-decoration:none}
+.client,.action{background:var(--accent);border-radius:5px;color:#201811;font:600 14px/1.35 Inter,sans-serif;letter-spacing:0;text-transform:none;padding:14px 21px}
+.client:hover,.action:hover{background:#ffead0;color:#09090a}
+.action{display:inline-flex;margin-top:30px}
+.action span{font-size:19px;line-height:1}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:400 1rem/1 var(--display);text-wrap:balance}
+h1{font-size:clamp(64px,7vw,118px);line-height:.98;margin:24px 0}
+h2{font-size:clamp(32px,3.8vw,60px)}
+h2 span{color:#c7b69e}
+h3{font-size:clamp(28px,2.4vw,36px);margin:18px 0 12px}
+p{color:#cdc9c7;max-width:60ch}
+.lead{display:grid;grid-template-columns:1.04fr 1fr;gap:6%;padding-block:clamp(64px,7.8vw,125px);align-items:center}
+.location{color:var(--accent);font:500 12px/1.55 Inter,sans-serif;letter-spacing:.23em;text-transform:uppercase;display:flex;gap:16px;align-items:center}
+.location::before{content:"";width:40px;height:1px;background:currentColor}
+.summary{font-size:clamp(16px,1.26vw,20px)}
+.art{position:relative;display:grid;place-items:center;isolation:isolate}
+.art svg{display:block;width:46%;color:var(--accent);filter:drop-shadow(0 0 18px #ffcd8b55)}
+.art::before,.art::after{content:'';display:block;position:absolute;z-index:-1;inset:-25% 7%;border:1px solid #ecd3b937;border-radius:50%;transform:rotate(-18deg);background:radial-gradient(ellipse,#fab46b13,transparent 74%)}
+.art::after{inset:-11% 1%;transform:rotate(24deg);border-color:#ece4ce1c}
+.clip .art::before,.clip .art::after{display:none}
+.example{display:block;position:relative;color:white;overflow:hidden;border:1px solid var(--hair)}
+.example img{display:block;width:100%;height:auto;transform:scale(1.24)}
+.example span{position:absolute;inset:auto 0 0;padding:60px 24px 24px;background:linear-gradient(transparent,#07070bf5);font-size:14px;font-weight:500}
+.details,.answer,footer{padding-block:clamp(48px,6vw,88px);border-top:1px solid var(--hair)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:42px}
+article{border:1px solid var(--hair);background:linear-gradient(145deg,#141418,#0d0d10);padding:clamp(22px,2.5vw,45px)}
+article+article{border-left:0}
+article span{color:#c5a989;font:400 27px/1 var(--display)}
+article p{font-size:15px}
+.answer p{margin:18px 0}
+.answer a{color:var(--accent)}
+footer h2{font-size:29px}
+footer nav{margin:22px 0 35px;flex-wrap:wrap}
+footer a{font-size:14px}
+footer>a{color:#c8bfb3}
+@media(max-width:940px){
+ .lead{grid-template-columns:1fr;padding-block:54px;gap:44px}
+ .art{margin:0 auto;width:min(100%,520px)}
+ .art:has(svg){width:220px;margin:26px auto}
+ .steps{grid-template-columns:1fr;gap:10px;margin-top:28px}
+ article+article{border-left:1px solid var(--hair)}
+ p{max-width:68ch}
+}
+@media(max-width:640px){
+ header{gap:7px;height:77px}
+ .mark{width:80px}
+ header nav{gap:16px;font-size:10px;letter-spacing:.08em}
+ .client{font-size:12px;padding:13px 10px}
+ header nav a:first-child{display:none}
+ h1{font-size:clamp(49px,14vw,74px)}
+ .location{font-size:10px}
+ .lead{padding-block:40px}
+ .example span{padding:42px 12px 12px}
+ footer nav{flex-direction:column;align-items:start;gap:14px}
+}
