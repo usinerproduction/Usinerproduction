@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Vidéaste dans la Marne et les Ardennes | Usiner Production</title>
-  <meta name="description" content="Vidéaste dans la Marne et les Ardennes, je réalise vos clips musicaux, films de mariage, vidéos d’entreprise et d’événements. Découvrez mes films et contactez-moi.">
+  <title>Vidéaste à Reims, dans la Marne et les Ardennes | Usiner Production</title>
+  <meta name="description" content="Clips musicaux, films de mariage, vidéos d’entreprise et événements à Reims, Châlons-en-Champagne et dans les Ardennes. Découvrez les films d’Usiner Production.">
   <link rel="canonical" href="https://usinerproduction.fr/">
   <link rel="icon" type="image/png" sizes="180x180" href="images/up-180.png">
   <link rel="apple-touch-icon" href="images/up-180.png">
@@ -13,8 +13,8 @@
   <meta property="og:locale" content="fr_FR">
   <meta property="og:site_name" content="Usiner Production">
   <meta property="og:url" content="https://usinerproduction.fr/">
-  <meta property="og:title" content="Vidéaste dans la Marne et les Ardennes | Usiner Production">
-  <meta property="og:description" content="Vidéaste dans la Marne et les Ardennes, je réalise vos clips musicaux, films de mariage, vidéos d’entreprise et d’événements. Découvrez mes films et contactez-moi.">
+  <meta property="og:title" content="Vidéaste à Reims, dans la Marne et les Ardennes | Usiner Production">
+  <meta property="og:description" content="Clips musicaux, films de mariage, vidéos d’entreprise et événements à Reims, Châlons-en-Champagne et dans les Ardennes. Découvrez les films d’Usiner Production.">
   <meta property="og:image" content="https://usinerproduction.fr/images/partage-accueil.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -41,6 +41,22 @@
         {
           "@type": "AdministrativeArea",
           "name": "Ardennes"
+        },
+        {
+          "@type": "City",
+          "name": "Reims",
+          "containedInPlace": {
+            "@type": "AdministrativeArea",
+            "name": "Marne"
+          }
+        },
+        {
+          "@type": "City",
+          "name": "Châlons-en-Champagne",
+          "containedInPlace": {
+            "@type": "AdministrativeArea",
+            "name": "Marne"
+          }
         }
       ],
       "sameAs": [
@@ -1982,9 +1998,7 @@ html.cinema-on:is(.printing,.us-running){scroll-behavior:auto}
 </style>
 <script>(()=>{
  const address=new URL(location.href);
- const animate=address.searchParams.has('motion')
-    ? address.searchParams.get('motion')!=='0'
-    : !matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const animate=address.searchParams.get('motion')!=='0';
  // Le bouton de réduction ne concerne que la visite en cours.
  if(address.searchParams.has('motion')){
    address.searchParams.delete('motion');
@@ -2076,6 +2090,7 @@ if(window.usinerMotion?.enabled()===false){
     .skip-portfolio{position:fixed;z-index:2000;top:10px;left:10px;transform:translateY(-160%);padding:14px;background:#ffdcaa;color:#121212}
     .skip-portfolio:focus{transform:none}
     html:not(.cinema-on){scroll-behavior:auto}
+    html:not(.cinema-on) :is(#hero,#selection,#portfolio,#services,#projet,#navbar,footer) :is(*,*::before,*::after){animation:none!important;transition:none!important}
   </style>
 </head>
 <body>
@@ -10840,7 +10855,7 @@ function createSpaceScene(){
  const total=selection.length,images=[],buttons=[];
  let current=-1,frame=0,chapterStart=0,rail=0,navHeight=0,stageHeight=0,dirty=true,endY=0,lastScroll=0,copyTimer;
  function links(){
-   $('motion-preference').textContent=reduced()?lang('Activer les animations','Enable motion'):lang('Réduire les animations','Reduce motion');
+   $('motion-preference').textContent=reduced()?lang('Activer les animations','Enable motion'):lang('Désactiver les animations','Disable animations');
    settings.bind($('motion-preference'),reduced());
    for(const a of document.querySelectorAll('a[data-email]')){
      a.href=UsinerContact.mail(a.dataset.email);
@@ -10985,13 +11000,6 @@ function createSpaceScene(){
  }
  const queue=()=>{if(!frame)frame=requestAnimationFrame(tick)};
  const resize=()=>{dirty=true;queue()};
- if(reduced() && !window.__USINER_PREVIEW__){
-   const a=hero.querySelector('.reel-next');
-   settings.bind(a,true);
-   const txt=a.querySelector('span');txt.dataset.i18n='enable-cinema';
-   txt.textContent=lang('Activer les animations','Enable motion');
-   a.querySelector('svg').style.transform='rotate(-90deg)';
- }
  build();links();tick();
  addEventListener('scroll',queue,{passive:true});
  addEventListener('resize',resize,{passive:true});
