@@ -108,7 +108,6 @@
   ]
 }
   </script>
-  <link rel="stylesheet" href="coulisses.css">
   <meta name="theme-color" content="#08080b">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
@@ -1983,7 +1982,9 @@ html.cinema-on:is(.printing,.us-running){scroll-behavior:auto}
 </style>
 <script>(()=>{
  const address=new URL(location.href);
- const animate=address.searchParams.get('motion')!=='0';
+ const animate=address.searchParams.has('motion')
+    ? address.searchParams.get('motion')!=='0'
+    : !matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Le bouton de réduction ne concerne que la visite en cours.
  if(address.searchParams.has('motion')){
    address.searchParams.delete('motion');
@@ -2066,6 +2067,16 @@ if(window.usinerMotion?.enabled()===false){
   for(const link of document.querySelectorAll('a[href="./espace-client/"]'))link.search='?motion=0';
 }
 </script>
+  <style>
+    #hero h1.hero-eyebrow{font-weight:inherit}
+    #services .service-name a{color:inherit;text-decoration:none}
+    #services .service-name a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.16em}
+    .footer-copy{color:#aaa6a0}
+    footer a:focus-visible{outline:2px solid #ffdcaa;outline-offset:3px}
+    .skip-portfolio{position:fixed;z-index:2000;top:10px;left:10px;transform:translateY(-160%);padding:14px;background:#ffdcaa;color:#121212}
+    .skip-portfolio:focus{transform:none}
+    html:not(.cinema-on){scroll-behavior:auto}
+  </style>
 </head>
 <body>
 
@@ -2078,6 +2089,7 @@ if(window.usinerMotion?.enabled()===false){
       </button>
     </div>
   </dialog>
+  <a class="skip-portfolio" href="#portfolio">Accéder au portfolio</a>
   <!-- NAV -->
   <nav id="navbar" aria-label="Navigation principale">
     <a href="#hero" class="nav-logo">
@@ -2090,7 +2102,7 @@ if(window.usinerMotion?.enabled()===false){
       <li><a href="#voyage" onclick="closeMenu()" data-i18n="nav-voyage">Voyage</a></li>
       <li><a href="#reseaux" onclick="closeMenu()" data-i18n="nav-reseaux">Réseaux</a></li>
       <li><a href="mailto:usinerproduction@gmail.com" data-email="" onclick="closeMenu()" data-i18n="nav-ask">Contact</a></li>
-      <li><button class="lang-btn" onclick="closeMenu()" aria-label="Toggle language">FR</button></li>
+      <li><button class="lang-btn" onclick="closeMenu()" aria-label="FR — Switch to English">FR</button></li>
     </ul>
 <button id="us-start" title="Usiner Interactive" aria-label="Usiner Interactive" type="button" aria-haspopup="dialog" aria-controls="us-game"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10q3 0 4 5l1 6q.2 4-3 3l-4-4H9l-4 4q-3 .8-3-3l1-6q1-5 4-5Z"/><path d="M6 8h4M8 6v4M15 9h.4M18 7h.4"/></svg>Interactive</button>
     <a id="nav-portal" href="./espace-client/" hidden><svg aria-hidden="true" width="17" height="18" viewBox="0 0 20 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="9" width="14" height="10.5" rx="2.3"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 13.3v2"/></svg><span data-i18n="nav-client">Espace client</span></a>
@@ -2299,9 +2311,9 @@ if(window.usinerMotion?.enabled()===false){
 .studio-art .beat{--anim:stBeat;--dur:.56s;--count:3}.studio-art .ring{--anim:stRing;--dur:1.25s}.studio-art .spark{--anim:stSpark;--d:.85s}.studio-art .beam{--anim:stBeam;--dur:1.55s}.studio-art .rise{--anim:stRise}.studio-art .sun{--anim:stSun;--dur:1.6s}.studio-art .ridge{--anim:stRidge}.studio-art .route{--anim:stRoute;--dur:1.55s}.studio-art .cut{--anim:stCut;--dur:.68s}
 }
 </style>
-  <section id="portfolio">
+  <section id="portfolio" tabindex="-1" aria-labelledby="portfolio-title">
     <p class="section-label reveal" data-i18n="section-portfolio-label">Réalisations</p>
-    <h2 class="section-title reveal" data-i18n="section-portfolio-title">PORTFOLIO</h2>
+    <h2 id="portfolio-title" class="section-title reveal" data-i18n="section-portfolio-title">PORTFOLIO</h2>
     <div class="section-divider reveal"></div>
 
     <div class="filter-bar reveal">
@@ -2473,24 +2485,7 @@ if(window.usinerMotion?.enabled()===false){
 <a class="svc-ask" href="mailto:usinerproduction@gmail.com" data-email="entreprises"><span data-i18n="ask-entreprises">Parler de mon entreprise</span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16 16 4M4.5 4H16v11.5"/></svg></a>
       </div>
     </div>
-
-    <div id="plans" role="region" aria-label="Extraits du portfolio" hidden>
-      <div class="plans-images" aria-hidden="true"></div>
-      <img class="plans-logo" src="images/usiner.png" width="664" height="376" alt="Usiner Production" loading="lazy">
-      <div class="plans-tools">
-        <button type="button" class="plans-watch" aria-haspopup="dialog">
-          <span class="plans-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3l14 9-14 9z"/></svg></span>
-          <span><small></small><strong></strong></span>
-        </button>
-        <div class="plans-cycle">
-          <button type="button" class="plans-prev" aria-label="Image précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 12H4m8 8-8-8 8-8"/></svg></button>
-          <button type="button" class="plans-pause" aria-label="Mettre le diaporama en pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path/></svg></button>
-          <button type="button" class="plans-next" aria-label="Image suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h16m-8 8 8-8-8-8"/></svg></button>
-        </div>
-      </div>
-      <div class="plans-position" aria-hidden="true"></div>
-    </div>
-</section>
+  </section>
   <section id="projet" aria-labelledby="project-title">
    <div class="end-still" aria-hidden="true"></div>
    <div class="end-copy">
@@ -2507,7 +2502,7 @@ if(window.usinerMotion?.enabled()===false){
   <footer>
     <div class="footer-left">
       <div class="footer-logo-wrap">
-        <img src="images/monogramme.png" alt="logo" class="footer-icon" />
+        <img src="images/monogramme.png" alt="" class="footer-icon" />
         <img src="images/usiner.png" alt="Usiner Production" class="footer-text-logo" />
       </div>
       <p class="footer-phrase" data-i18n="tagline">Tournage et montage vidéo</p>
@@ -11151,7 +11146,22 @@ function createSpaceScene(){
       document.getElementById('burger').setAttribute('aria-expanded','false');
     }
 
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+    document.addEventListener('keydown',e=>{
+      const button=document.getElementById('burger');
+      if(!button.classList.contains('open'))return;
+      if(e.key==='Escape'){closeMenu();button.focus({preventScroll:true})}
+      const links=document.getElementById('navLinks');
+      if(e.key==='Tab' && ((e.shiftKey && e.target===links.querySelector('a')) ||
+         (!e.shiftKey && e.target===links.querySelector('.lang-btn')))){
+        e.preventDefault();closeMenu();button.focus({preventScroll:true});return;
+      }
+      if(e.key==='Tab'&&e.target===button&&!e.shiftKey){
+        e.preventDefault();document.querySelector('#navLinks a').focus({preventScroll:true});
+      }
+    });
+    document.getElementById('navbar').addEventListener('focusout',e=>{
+      if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))closeMenu();
+    });
     function restoreSection(id){
   if(!['#voyage','#reseaux','#courtes'].includes(id))return;
       const section=document.querySelector(id);
@@ -11322,6 +11332,10 @@ function toggleLang() {
       });
       document.querySelector('.lang-btn').textContent = strings['lang-btn'];
       document.documentElement.lang = newLang;
+      const english = newLang === 'en';
+      document.querySelector('.lang-btn').setAttribute('aria-label',english?'EN — Passer en français':'FR — Switch to English');
+      document.querySelector('.skip-portfolio').textContent=english?'Skip to portfolio':'Accéder au portfolio';
+      document.getElementById('navbar').setAttribute('aria-label',english?'Main navigation':'Navigation principale');
     }
 
     document.querySelector('.lang-btn').addEventListener('click', function(e) {
@@ -11330,6 +11344,5 @@ function toggleLang() {
     });
 
   </script>
-<script src="coulisses.js"></script>
 </body>
 </html>
