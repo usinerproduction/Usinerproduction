@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url><loc>https://usinerproduction.fr/films/neige-ardennes/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/wCJuXw1Jdd0/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Balade dans la neige des Ardennes</video:title>
+      <video:description>Une balade hivernale dans les Ardennes, filmée par Usiner Production. Retrouvez ce paysage sous la neige dans un court film de voyage.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/wCJuXw1Jdd0</video:player_loc>
+    </video:video>
+  </url>
+  <url><loc>https://usinerproduction.fr/films/zip-vizualizer/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://usinerproduction.fr/images/zip.jpg</video:thumbnail_loc>
+      <video:title>ZIP Vizualizer</video:title>
+      <video:description>Découvrez ZIP Vizualizer, un projet musical du portfolio 2024 d’Usiner Production. Regardez le clip et préparez la mise en images de votre titre.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/grszAOYAauM</video:player_loc>
+    </video:video>
+  </url>
+  <url><loc>https://usinerproduction.fr/films/fragments-vietnam/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://usinerproduction.fr/fragments-vietnam.jpg</video:thumbnail_loc>
+      <video:title>Fragments of Vietnam</video:title>
+      <video:description>Fragments of Vietnam rassemble des images de voyage au Vietnam dans un format court réalisé par Usiner Production en 2026.</video:description>
+      <video:content_loc>https://usinerproduction.fr/fragments-vietnam.mp4</video:content_loc>
+    </video:video>
+  </url>
+  <url><loc>https://usinerproduction.fr/films/sapa-trek/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/Z2Fl4zc_oDY/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Vietnam Sapa Trek</video:title>
+      <video:description>Un trek à Sa Pa, au Vietnam, en images. Découvrez ce film de voyage du portfolio 2026 d’Usiner Production.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/Z2Fl4zc_oDY</video:player_loc>
+    </video:video>
+  </url>
+</urlset>

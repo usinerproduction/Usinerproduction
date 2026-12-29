@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://usinerproduction.fr/sitemap.xml
+
+Sitemap: https://usinerproduction.fr/sitemap-video.xml
